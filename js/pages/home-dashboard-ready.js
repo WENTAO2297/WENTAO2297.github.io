@@ -39,7 +39,6 @@
       window.GlassCardLifecycle?.forceComposite(dashboard)
       window.requestAnimationFrame(() => {
         if (!dashboard.isConnected) return
-        window.GlassCardLifecycle?.ready(dashboard)
         dashboard.classList.remove(pendingClass)
         dashboard.classList.add(readyClass)
       })
@@ -51,7 +50,6 @@
     if (!dashboard || dashboard.dataset.readyController === 'true') return
 
     dashboard.dataset.readyController = 'true'
-    window.GlassCardLifecycle?.prepare(dashboard)
     activateDashboard(dashboard)
   }
 

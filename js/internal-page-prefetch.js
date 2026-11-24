@@ -6,6 +6,7 @@
   const warningPrefix = '[Site Prefetch]'
   const maxDocuments = 28
   const maxAssets = 72
+  const requestTimeout = 12000
   const runtime = {
     documentPromises: new Map(),
     assetPromises: new Map(),
@@ -13,7 +14,6 @@
     activeCount: 0,
     maxConcurrency: 2,
     sequence: 0,
-    backgroundUrls: new Set(),
     aboutBannerDispose: null
   }
 
@@ -68,6 +68,29 @@
     while (cache.size > limit && removable.length) cache.delete(removable.shift()[0])
   }
 
+  const finishTask = (task, result) => {
+    if (task.status === 'done') return
+    const wasActive = task.status === 'active'
+    task.status = 'done'
+    window.clearTimeout(task.timer)
+    if (!wasActive) runtime.queue = runtime.queue.filter(queued => queued !== task)
+    task.entry.status = 'done'
+    task.entry.usedAt = Date.now()
+    // Only successful work is reusable. A later intent must be able to retry.
+    if (!result?.ok) {
+      task.controller.abort()
+      if (task.cache.get(task.key) === task.entry) task.cache.delete(task.key)
+    }
+    task.resolve(result || { ok: false })
+    if (wasActive) runtime.activeCount -= 1
+    trimCache(task.cache, task.limit)
+    pump()
+  }
+
+  const cancelTask = task => {
+    finishTask(task, { ok: false })
+  }
+
   const pump = () => {
     updateConcurrency()
     while (runtime.activeCount < runtime.maxConcurrency && runtime.queue.length) {
@@ -78,36 +101,24 @@
       runtime.activeCount += 1
 
       Promise.resolve()
-        .then(task.run)
+        .then(() => task.status === 'active' ? task.run(task.controller.signal) : { ok: false })
         .catch(error => ({ ok: false, error }))
-        .then(result => {
-          task.status = 'done'
-          task.entry.status = 'done'
-          task.entry.usedAt = Date.now()
-          task.entry.failedAt = result?.ok === false ? Date.now() : 0
-          task.resolve(result || { ok: false })
-          runtime.activeCount -= 1
-          trimCache(task.cache, task.limit)
-          pump()
-        })
+        .then(result => finishTask(task, result))
     }
   }
 
   const schedule = (cache, key, run, priority, limit) => {
     const existing = cache.get(key)
     if (existing) {
-      if (!existing.failedAt || Date.now() - existing.failedAt <= 60000) {
-        existing.usedAt = Date.now()
-        if (existing.task?.status === 'queued') existing.task.priority = Math.min(existing.task.priority, priority)
-        pump()
-        return existing.promise
-      }
-      cache.delete(key)
+      existing.usedAt = Date.now()
+      if (existing.task?.status === 'queued') existing.task.priority = Math.min(existing.task.priority, priority)
+      pump()
+      return existing.promise
     }
 
     let resolve
     const promise = new Promise(nextResolve => { resolve = nextResolve })
-    const entry = { promise, status: 'queued', usedAt: Date.now(), failedAt: 0, task: null }
+    const entry = { promise, status: 'queued', usedAt: Date.now(), task: null }
     const task = {
       cache,
       limit,
@@ -117,9 +128,14 @@
       status: 'queued',
       entry,
       resolve,
-      run
+      run,
+      controller: new AbortController(),
+      timer: null
     }
     entry.task = task
+    // The deadline includes time in the queue, response bodies and decoding;
+    // repeated higher-priority work must not starve an older image forever.
+    task.timer = window.setTimeout(() => cancelTask(task), requestTimeout)
     cache.set(key, entry)
     runtime.queue.push(task)
     pump()
@@ -130,28 +146,38 @@
     const url = normalizeUrl(value)
     if (!url) return Promise.resolve({ ok: false })
 
-    return schedule(runtime.assetPromises, url.href, () => new Promise(resolve => {
+    return schedule(runtime.assetPromises, url.href, signal => new Promise(resolve => {
       const image = new Image()
       let settled = false
+      let decoding = false
       const finish = ok => {
         if (settled) return
         settled = true
+        signal.removeEventListener('abort', abort)
         image.onload = null
         image.onerror = null
         if (!ok) {
+          image.removeAttribute('src')
           warn('critical asset preload failed; continuing', url.href)
-          resolve({ ok: false })
-          return
         }
-        Promise.resolve(typeof image.decode === 'function' ? image.decode() : undefined)
-          .catch(() => {})
-          .then(() => resolve({ ok: true }))
+        resolve({ ok })
       }
+      const abort = () => finish(false)
+      const loaded = () => {
+        if (settled || decoding) return
+        decoding = true
+        image.onload = null
+        Promise.resolve().then(() => typeof image.decode === 'function' ? image.decode() : undefined)
+          .catch(() => {})
+          .then(() => finish(true))
+      }
+      signal.addEventListener('abort', abort, { once: true })
+      if (signal.aborted) { abort(); return }
       image.decoding = 'async'
-      image.onload = () => finish(true)
+      image.onload = loaded
       image.onerror = () => finish(false)
       image.src = url.href
-      if (image.complete) finish(image.naturalWidth > 0)
+      if (image.complete) image.naturalWidth > 0 ? loaded() : finish(false)
     }), priority, maxAssets)
   }
 
@@ -167,15 +193,16 @@
     }))
   }
 
-  const prefetchDocument = (value, { priority = 2, intent = 'background' } = {}) => {
+  const prefetchDocument = (value, { priority = 2 } = {}) => {
     const url = normalizeUrl(value)
     if (!url) return Promise.resolve({ ok: false })
 
-    const documentPromise = schedule(runtime.documentPromises, url.href, async () => {
+    const documentPromise = schedule(runtime.documentPromises, url.href, async signal => {
       const response = await fetch(url.href, {
         credentials: 'same-origin',
         cache: 'force-cache',
-        headers: { Accept: 'text/html' }
+        headers: { Accept: 'text/html' },
+        signal
       })
       if (!response.ok) throw new Error(`HTTP ${response.status}`)
       const contentType = response.headers.get('content-type') || ''
@@ -189,19 +216,14 @@
     return documentPromise
   }
 
-  const prefetchLink = (link, priority, intent = 'background') => {
+  const prefetchLink = (link, priority = 0) => {
     const url = getLinkUrl(link)
     if (!url) return Promise.resolve({ ok: false })
     if (saveDataEnabled() || isSlowConnection()) return Promise.resolve({ ok: false })
-    if (intent === 'background' && runtime.backgroundUrls.size >= 8 && !runtime.backgroundUrls.has(url.href)) return Promise.resolve({ ok: false })
-    if (intent === 'background') runtime.backgroundUrls.add(url.href)
-    return prefetchDocument(url.href, { priority, intent })
+    return prefetchDocument(url.href, { priority })
   }
 
   const scheduleBackgroundWork = () => {
-    // Navigation intent is the only automatic prefetch trigger. Keeping this
-    // hook preserves the public API without competing with a cold first paint.
-    runtime.backgroundUrls.clear()
     updateConcurrency()
   }
 
@@ -241,25 +263,32 @@
     }
   }
 
-  const handleIntent = (event, intent) => {
+  const handleIntent = event => {
     const link = event.target?.closest?.('a[href]')
     if (!link) return
-    prefetchLink(link, 0, intent)
+    prefetchLink(link, 0)
   }
 
   document.addEventListener('pointerover', event => {
     if (event.relatedTarget && event.target?.closest?.('a[href]')?.contains(event.relatedTarget)) return
-    handleIntent(event, 'intent')
+    handleIntent(event)
   }, { capture: true, passive: true })
-  document.addEventListener('focusin', event => handleIntent(event, 'intent'))
-  document.addEventListener('pointerdown', event => handleIntent(event, 'intent'), { capture: true, passive: true })
-  document.addEventListener('touchstart', event => handleIntent(event, 'intent'), { capture: true, passive: true })
+  document.addEventListener('focusin', handleIntent)
+  document.addEventListener('pointerdown', handleIntent, { capture: true, passive: true })
+  document.addEventListener('touchstart', handleIntent, { capture: true, passive: true })
   document.addEventListener('pjax:complete', () => {
     scheduleBackgroundWork()
     prepareAboutBanner()
   })
   document.addEventListener('pjax:send', () => {
     runtime.aboutBannerDispose?.()
+    // The destination now owns loading. Old hover requests must not occupy its
+    // image-preparation slots or continue competing with the real navigation.
+    const pending = Array.from(runtime.documentPromises.values())
+      .map(entry => entry.task)
+      .filter(task => task.status !== 'done')
+    runtime.queue = runtime.queue.filter(task => task.cache !== runtime.documentPromises)
+    pending.forEach(cancelTask)
   })
   window.addEventListener('pageshow', prepareAboutBanner)
 

@@ -24,18 +24,24 @@
 }
 
 .type-memorable-moments #content-inner {
-  padding-top: 0 !important;
+  width: calc(100% - var(--wide-page-gutter));
+  max-width: var(--wide-page-max-width);
+  margin-inline: auto;
+  padding: 0 !important;
 }
 
 /* Page variables and root shell. */
 .memorable-moments {
+  /* Trim only transparent heading leading; retain its font and line height. */
+  --site-title-ink-top: calc(var(--site-title-size) * 0.14160156 + 3.75000000px);
+  --site-title-ink-bottom: calc(var(--site-title-size) * 0.38134766 + -3.71484375px);
   --moments-card-width: 344px;
   --moments-page-gutter: var(--site-page-gutter);
   --moments-card-radius: var(--site-radius-card);
-  --moments-panel-bg: rgba(28, 20, 43, 0.58);
+  --moments-panel-bg: var(--capsule-surface-bg);
   --moments-panel-border: transparent;
-  --moments-panel-shadow: var(--site-shadow-card);
-  --moments-panel-blur: none;
+  --moments-panel-shadow: var(--capsule-surface-shadow);
+  --moments-panel-blur: var(--capsule-surface-filter);
   --moments-text: rgba(255, 252, 255, 0.98);
   --moments-muted: rgba(244, 229, 246, 0.76);
   --moments-line: linear-gradient(180deg, rgba(229, 183, 242, 0.3), #d7a9ed 18%, #eeacd9 76%, rgba(220, 180, 239, 0.32));
@@ -44,12 +50,20 @@
   --moments-switch-text-duration: 220ms;
   --moments-view-fade-out-duration: 160ms;
   --moments-view-fade-in-duration: 240ms;
-  width: min(1120px, calc(100% - (var(--moments-page-gutter) * 2)));
+  width: 100%;
   min-height: calc(100vh - 70px);
   margin: 0 auto;
   padding: var(--page-top-spacing) 0 96px;
   color: var(--moments-text);
   isolation: isolate;
+}
+
+/* This page owns its entrance: keep all ancestors of glass surfaces painted. */
+.memorable-moments.page-motion-item {
+  opacity: 1 !important;
+  translate: none !important;
+  transform: none !important;
+  animation: none !important;
 }
 
 html.is-restoring-memorable-moments .memorable-moments__view-content {
@@ -74,11 +88,11 @@ html.is-restoring-memorable-moments.pjax-content-preparing #content-inner {
   z-index: 3;
   width: min(980px, 100%);
   margin-inline: auto;
-  margin-bottom: clamp(42px, 7vw, 72px);
+  margin-bottom: var(--card-spacing);
   display: grid;
   justify-items: center;
-  gap: clamp(24px, 3vw, 32px);
-  padding: 0 0 clamp(4px, 1vw, 12px);
+  gap: var(--card-spacing);
+  padding: 0;
   text-align: center;
 }
 
@@ -96,8 +110,11 @@ html.is-restoring-memorable-moments.pjax-content-preparing #content-inner {
   width: 200px;
   padding: 4px;
   border: 1px solid transparent;
-  border-radius: 999px;
-  background: rgba(45, 26, 63, 0.38);
+  border-radius: var(--site-radius-pill);
+  background: var(--moments-panel-bg);
+  box-shadow: var(--moments-panel-shadow);
+  backdrop-filter: var(--moments-panel-blur);
+  -webkit-backdrop-filter: var(--moments-panel-blur);
 }
 
 .memorable-moments__view-indicator {
@@ -108,9 +125,9 @@ html.is-restoring-memorable-moments.pjax-content-preparing #content-inner {
   left: 4px;
   width: calc((100% - 12px) / 2);
   border: 1px solid transparent;
-  border-radius: 999px;
-  background: linear-gradient(145deg, rgba(226, 157, 222, 0.42), rgba(192, 130, 208, 0.28));
-  box-shadow: 0 0 10px rgba(224, 154, 220, 0.08);
+  border-radius: var(--site-radius-pill);
+  background: var(--site-pill-selected-bg);
+  box-shadow: none;
   pointer-events: none;
   transform: translateX(0);
   transition: transform var(--moments-switch-indicator-duration) var(--moments-easing);
@@ -122,7 +139,8 @@ html[data-memorable-moments-view='grid'] .memorable-moments__view-switch .memora
   transform: translateX(calc(100% + 4px));
 }
 
-html:not(.is-memorable-moments-switch-ready) .memorable-moments__view-indicator {
+html:not(.is-memorable-moments-switch-ready) :is(.memorable-moments__view-indicator, .memorable-moments__view-button),
+.memorable-moments[data-moments-state='booting'] :is(.memorable-moments__view-indicator, .memorable-moments__view-button) {
   transition: none;
 }
 
@@ -136,9 +154,9 @@ html:not(.is-memorable-moments-switch-ready) .memorable-moments__view-indicator 
   min-width: 72px;
   padding: 7px 12px;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--site-radius-pill);
   background: transparent;
-  color: rgba(244, 229, 246, 0.68);
+  color: var(--site-pill-text);
   cursor: pointer;
   font: inherit;
   font-size: 0.72rem;
@@ -156,11 +174,11 @@ html:not(.is-memorable-moments-switch-ready) .memorable-moments__view-indicator 
 
 .memorable-moments__view-button:hover,
 .memorable-moments__view-button:focus-visible {
-  color: var(--moments-text);
+  color: var(--site-pill-selected-text);
 }
 
 .memorable-moments__view-button:focus-visible {
-  outline: 2px solid rgba(255, 221, 247, 0.9);
+  outline: var(--site-focus-ring);
   outline-offset: 2px;
 }
 
@@ -169,7 +187,7 @@ html:not(.is-memorable-moments-switch-ready) .memorable-moments__view-indicator 
 }
 
 .memorable-moments__view-button.is-active {
-  color: var(--moments-text);
+  color: var(--site-pill-selected-text);
   opacity: 1;
   transform: translateY(0) scale(1);
 }
@@ -179,13 +197,13 @@ html:not(.is-memorable-moments-switch-ready) .memorable-moments__view-indicator 
 }
 
 html[data-memorable-moments-view='grid'] .memorable-moments__view-button[data-view-mode='timeline'] {
-  color: rgba(244, 229, 246, 0.68);
+  color: var(--site-pill-text);
   opacity: 0.68;
   transform: translateY(1px) scale(0.98);
 }
 
 html[data-memorable-moments-view='grid'] .memorable-moments__view-button[data-view-mode='grid'] {
-  color: var(--moments-text);
+  color: var(--site-pill-selected-text);
   opacity: 1;
   transform: translateY(0) scale(1);
 }
@@ -196,23 +214,24 @@ html[data-memorable-moments-view='grid'] .memorable-moments__view-button[data-vi
   height: 1px;
   padding: 0;
   overflow: hidden;
-  clip: rect(0, 0, 0, 0);
+  clip-path: inset(50%);
   white-space: nowrap;
   border: 0;
 }
 
 .memorable-moments__title {
-  margin: 0;
+  margin: calc(-1 * var(--site-title-ink-top)) 0 calc(-1 * var(--site-title-ink-bottom));
   color: var(--moments-text) !important;
-  font-size: clamp(2.35rem, 6vw, 5rem);
-  font-weight: 650;
+  font-size: var(--site-title-size);
+  font-weight: var(--site-title-weight);
   letter-spacing: -0.035em;
-  line-height: var(--site-display-title-leading);
+  line-height: var(--site-title-leading);
   text-shadow: 0 8px 34px rgba(0, 0, 0, 0.34);
 }
 
 html.is-memorable-moments-hero-pending .memorable-moments__title,
-html.is-memorable-moments-hero-pending .memorable-moments__view-switch {
+html.is-memorable-moments-hero-pending .memorable-moments__view-switch,
+html.js .memorable-moments[data-moments-state='booting'] :is(.memorable-moments__title, .memorable-moments__view-switch) {
   opacity: 0;
   transform: translate3d(0, 8px, 0);
 }
@@ -222,7 +241,7 @@ html.is-memorable-moments-hero-pending .memorable-moments__view-switch {
   z-index: 2;
   display: grid;
   gap: 56px;
-  padding: 14px 0 28px;
+  padding: 0 0 28px;
 }
 
 .moments-load-sentinel {
@@ -252,7 +271,7 @@ html.is-memorable-moments-hero-pending .memorable-moments__view-switch {
   bottom: 0;
   left: 50%;
   width: 2px;
-  border-radius: 999px;
+  border-radius: var(--site-radius-pill);
   background: var(--moments-line);
   box-shadow: 0 0 12px rgba(223, 153, 224, 0.18);
   transform: translateX(-50%);
@@ -344,9 +363,12 @@ html.js .memorable-moments .moment-item--entering .moment-card {
   display: block;
   width: min(100%, var(--moments-card-width));
   overflow: hidden;
-  border: 1px solid transparent;
+  border: 0;
   border-radius: var(--moments-card-radius);
   background: transparent;
+  /* The whole card enters; its own backdrop is composited before its opacity. */
+  backdrop-filter: var(--moments-panel-blur);
+  -webkit-backdrop-filter: var(--moments-panel-blur);
   box-shadow: var(--moments-panel-shadow);
   transition: border-color 220ms ease, box-shadow 220ms ease, transform 220ms ease;
   color: inherit;
@@ -398,6 +420,7 @@ html.js .memorable-moments .moment-item--entering .moment-card {
 }
 
 .moment-card__media {
+  position: relative;
   display: grid;
   width: 100%;
   aspect-ratio: 16 / 9;
@@ -432,10 +455,8 @@ html.js .memorable-moments .moment-item--entering .moment-card {
 }
 
 .moment-card__body {
-  border-top: 1px solid var(--moments-panel-border);
+  border-top: 0;
   background: var(--moments-panel-bg);
-  backdrop-filter: var(--moments-panel-blur);
-  -webkit-backdrop-filter: var(--moments-panel-blur);
   padding: 20px 22px 23px;
 }
 
@@ -470,13 +491,12 @@ html.is-memorable-moments-view-pending .memorable-moments__view-content {
 }
 
 .memorable-moments[data-view='grid'] .memorable-moments__view-content {
-  width: min(100%, calc(3 * var(--moments-card-width) + 2 * 26px));
+  width: 100%;
 }
 
 .memorable-moments[data-view='grid'] .moments-timeline {
-  grid-template-columns: repeat(3, minmax(0, var(--moments-card-width)));
-  column-gap: 26px;
-  row-gap: 24px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--card-spacing);
   justify-content: center;
   padding-top: 0;
 }
@@ -498,8 +518,11 @@ html.is-memorable-moments-view-pending .memorable-moments__view-content {
 .memorable-moments[data-view='grid'] .moment-item--left .moment-card,
 .memorable-moments[data-view='grid'] .moment-item--right .moment-card,
 .memorable-moments[data-view='grid'] .moment-card {
+  display: flex;
+  flex-direction: column;
   grid-column: auto;
   width: 100%;
+  height: 100%;
   justify-self: stretch;
   border-radius: var(--moments-card-radius);
 }
@@ -519,6 +542,13 @@ html.is-memorable-moments-view-pending .memorable-moments__view-content {
 
 .memorable-moments[data-view='grid'] .moment-card__body {
   position: relative;
+  z-index: 2;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 94px;
+  padding: 18px 20px;
 }
 
 .memorable-moments[data-view='grid'] .moment-card__date {
@@ -543,24 +573,23 @@ html.is-memorable-moments-view-pending .memorable-moments__view-content {
   -webkit-line-clamp: 2;
 }
 
+/* Fade whole cards together, keeping each glass surface on its animated element. */
+.memorable-moments__view-content[data-view-transition] :is(.moment-card, .moment-item__node, .moments-timeline__line) {
+  transition: opacity var(--moments-view-fade-in-duration) var(--moments-easing), border-color 220ms ease, box-shadow 220ms ease, transform 220ms ease;
+}
+
 .memorable-moments__view-content[data-view-transition='out'],
 .memorable-moments__view-content[data-view-transition='in'] {
-  opacity: 0;
   pointer-events: none;
 }
 
-.memorable-moments__view-content[data-view-transition='out'] {
-  transition: opacity var(--moments-view-fade-out-duration) var(--moments-easing);
+.memorable-moments__view-content[data-view-transition='out'] :is(.moment-card, .moment-item__node, .moments-timeline__line),
+.memorable-moments__view-content[data-view-transition='in'] :is(.moment-card, .moment-item__node, .moments-timeline__line) {
+  opacity: 0 !important;
 }
 
-.memorable-moments__view-content[data-view-transition='in'],
-.memorable-moments__view-content[data-view-transition='active'] {
-  transition: opacity var(--moments-view-fade-in-duration) var(--moments-easing);
-}
-
-.memorable-moments__view-content[data-view-transition='active'] {
-  opacity: 1;
-  pointer-events: auto;
+.memorable-moments__view-content[data-view-transition='out'] :is(.moment-card, .moment-item__node, .moments-timeline__line) {
+  transition-duration: var(--moments-view-fade-out-duration), 220ms, 220ms, 220ms;
 }
 
 /* Initial and return states. */
@@ -576,16 +605,8 @@ html.js .memorable-moments[data-moments-state='restoring'] .moments-timeline {
 /* Responsive layout and reduced-motion fallback. */
 @media (max-width: 760px) {
   .memorable-moments {
-    width: min(100% - (var(--moments-page-gutter) * 2), 620px);
+    width: 100%;
     padding-bottom: 72px;
-  }
-
-  .memorable-moments__hero {
-    margin-bottom: 38px;
-  }
-
-  .memorable-moments__title {
-    font-size: clamp(2.15rem, 11.5vw, 3.1rem);
   }
 
   .moments-timeline {
@@ -630,15 +651,15 @@ html.js .memorable-moments[data-moments-state='restoring'] .moments-timeline {
 
 @media (min-width: 680px) and (max-width: 1079px) {
   .memorable-moments[data-view='grid'] .moments-timeline {
-    grid-template-columns: repeat(2, minmax(0, var(--moments-card-width)));
-    row-gap: 22px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: var(--card-spacing);
   }
 }
 
 @media (max-width: 679px) {
   .memorable-moments[data-view='grid'] .moments-timeline {
     grid-template-columns: 1fr;
-    row-gap: 18px;
+    row-gap: var(--card-spacing);
   }
 
   .memorable-moments[data-view='grid'] .moment-card {
@@ -651,7 +672,7 @@ html.js .memorable-moments[data-moments-state='restoring'] .moments-timeline {
 }
 
 @media (max-width: 430px) {
-  .memorable-moments {
+  .type-memorable-moments #content-inner {
     width: calc(100% - 24px);
   }
 
@@ -687,11 +708,14 @@ html.js .memorable-moments[data-moments-state='restoring'] .moments-timeline {
 
 @media (prefers-reduced-motion: reduce) {
   .memorable-moments__title,
-  .memorable-moments__view-switch,
-  .memorable-moments__view-indicator,
-  .memorable-moments__view-button {
+  .memorable-moments__view-switch {
     opacity: 1 !important;
     transform: none !important;
+    transition: none !important;
+  }
+
+  .memorable-moments__view-indicator,
+  .memorable-moments__view-button {
     transition: none !important;
   }
 

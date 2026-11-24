@@ -1,4 +1,15 @@
 /* Article reading layer: scoped to ordinary post pages only. */
+/* Keep long articles stable while their font ranges load. Each source block
+   adopts the same WenKai face in a small frame batch once its ranges are ready. */
+html.js #post #article-container[data-font-stage='pending'] {
+    --site-reading-font: sans-serif;
+    font-family: var(--site-reading-font) !important;
+}
+
+html.js #post #article-container[data-font-stage='pending'] > :not(pre):not(figure.highlight) {
+    font-family: var(--site-reading-font);
+}
+
 body.site-video-body #body-wrap.post {
     --post-reading-width: 760px;
     --post-content-max-width: 800px;
@@ -10,6 +21,13 @@ body.site-video-body #body-wrap.post {
     --post-soft: rgba(255, 255, 255, 0.74);
     --post-accent: var(--accent-color);
     --post-nav-offset: 88px;
+    --hl-color: #abb2bf;
+    --hlnumber-color: rgba(171, 178, 191, 0.56);
+    --hltools-color: rgba(255, 255, 255, 0.72);
+}
+
+body.site-video-body #body-wrap.post > #content-inner.layout {
+    padding-top: var(--page-top-spacing);
 }
 
 @media (min-width: 901px) {
@@ -17,7 +35,7 @@ body.site-video-body #body-wrap.post {
         display: grid;
         grid-template-columns: minmax(0, 860px) 240px;
         align-items: start;
-        gap: 20px;
+        gap: var(--card-spacing);
         width: min(1120px, calc(100% - 40px));
         max-width: 1120px;
         padding-inline: 0;
@@ -211,7 +229,7 @@ body.site-video-body #body-wrap.post #article-container code:not(pre code) {
     padding: 0.16em 0.38em;
     border: 1px solid rgba(243, 182, 223, 0.14);
     border-radius: 5px;
-    background: rgba(20, 16, 28, 0.55);
+    background: var(--site-glass-bg);
     color: #f4d9ec;
     font-size: 0.9em;
 }
@@ -223,7 +241,7 @@ body.site-video-body #body-wrap.post #article-container .highlight {
     overflow: auto;
     border: 1px solid transparent;
     border-radius: 14px;
-    background: rgba(18, 18, 22, 0.92);
+    background: var(--site-glass-bg);
     box-shadow: 0 12px 28px rgba(0, 0, 0, 0.2);
 }
 
@@ -261,7 +279,7 @@ body.site-video-body #body-wrap.post #article-container blockquote {
     padding: 1em 1.2em;
     border-left: 4px solid rgba(243, 182, 223, 0.72);
     border-radius: 0 12px 12px 0;
-    background: rgba(45, 40, 55, 0.42);
+    background: var(--site-glass-bg);
     color: var(--post-soft);
 }
 
@@ -284,7 +302,14 @@ body.site-video-body #body-wrap.post #article-container .table-wrap {
 body.site-video-body #body-wrap.post #article-container table {
     min-width: 560px;
     margin: 0;
-    background: rgba(30, 27, 48, 0.35);
+    background: var(--site-glass-bg);
+}
+
+/* The code block owns its surface; its layout table must not darken it again. */
+body.site-video-body #body-wrap.post #article-container figure.highlight table {
+    min-width: 0;
+    width: 100%;
+    background: transparent;
 }
 
 body.site-video-body #body-wrap.post #article-container th {
@@ -313,12 +338,56 @@ body.site-video-body #body-wrap.post #article-container img:hover {
 }
 
 /* Match auto-sized originals despite the existing 1px image border. */
+body.site-video-body #post #article-container img.article-zoomable { cursor: zoom-in; }
+body.site-video-body #post #article-container img.article-zoomable:focus-visible {
+    outline: var(--site-focus-ring);
+    outline-offset: var(--site-focus-offset);
+}
+.article-lightbox {
+    box-sizing: border-box;
+    width: min(1120px, calc(100vw - 24px));
+    max-width: calc(100vw - 24px);
+    max-height: calc(100dvh - 24px);
+    padding: 56px 20px 20px;
+    border: var(--site-glass-border);
+    border-radius: var(--site-radius-panel);
+    background: var(--site-glass-bg);
+    color: var(--site-pill-selected-text);
+    box-shadow: var(--site-glass-shadow);
+    backdrop-filter: var(--site-glass-filter);
+    -webkit-backdrop-filter: var(--site-glass-filter);
+}
+.article-lightbox::backdrop { background: rgba(9, 7, 15, .88); }
+.article-lightbox__stage { min-height: 120px; display: grid; place-items: center; }
+.article-lightbox__image { display: block; max-width: 100%; max-height: calc(100dvh - 160px); object-fit: contain; }
+.article-lightbox [hidden] { display: none !important; }
+.article-lightbox__controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; margin-top: 16px; }
+.article-lightbox button, .article-lightbox__controls a {
+    min-height: 40px;
+    padding: 8px 14px;
+    border: 0;
+    border-radius: var(--site-radius-pill);
+    background: var(--site-pill-bg);
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+.article-lightbox button:hover, .article-lightbox__controls a:hover { background: var(--site-pill-hover-bg); }
+.article-lightbox button:disabled { opacity: .4; cursor: default; }
+.article-lightbox button:focus-visible, .article-lightbox a:focus-visible { outline: var(--site-focus-ring); outline-offset: var(--site-focus-offset); }
+.article-lightbox .article-lightbox__close { position: absolute; top: 8px; right: 8px; width: 40px; padding: 0; font-size: 28px; }
+@media (max-width: 600px) {
+    .article-lightbox { padding-inline: 12px; }
+    .article-lightbox__controls { gap: 6px; }
+    .article-lightbox__controls > span { width: 100%; text-align: center; order: 1; }
+}
+
 body.site-video-body #body-wrap.post #article-container img[data-article-intrinsic] {
     box-sizing: content-box;
     max-width: calc(100% - 2px);
 }
 
-body.site-video-body #body-wrap.post #article-container figure figcaption {
+body.site-video-body #body-wrap.post #article-container figure:not(.highlight) figcaption {
     margin-top: -1.1em;
     color: var(--post-muted);
     font-size: 0.82rem;
@@ -334,7 +403,7 @@ body.site-video-body #body-wrap.post #post .pagination-post {
 body.site-video-body #body-wrap.post #post .post-copyright {
     border-color: transparent;
     border-radius: 12px;
-    background: rgba(30, 27, 48, 0.34);
+    background: var(--site-glass-bg);
 }
 
 body.site-video-body #body-wrap.post #post-comment {
@@ -502,7 +571,7 @@ body.site-video-body #body-wrap.post #aside-content #card-toc .toc-link.current 
 
     #mobile-toc-mask {
         position: fixed;
-        inset: 60px 0 0;
+        inset: var(--nav-surface-height, 64px) 0 0;
         z-index: 99;
         background: rgba(14, 10, 24, 0.38);
         touch-action: none;
@@ -545,5 +614,17 @@ body.site-video-body #body-wrap.post #aside-content #card-toc .toc-link.current 
     body.site-video-body #body-wrap.post #article-container .highlight,
     body.site-video-body #body-wrap.post #article-container .table-wrap {
         max-width: 100%;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    body.site-video-body #body-wrap.post #article-container img,
+    body.site-video-body #body-wrap.post #aside-content #card-toc,
+    body.site-video-body #body-wrap.post #aside-content .sticky_layout {
+        transition: none;
+    }
+
+    body.site-video-body #body-wrap.post #article-container img:hover {
+        transform: none;
     }
 }

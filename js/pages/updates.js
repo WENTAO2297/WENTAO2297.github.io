@@ -37,19 +37,29 @@
     let photoIndex = 0
     let trigger = null
 
+    let resizeFrame = 0
     const refreshText = () => {
       if (runtime.isDestroyed()) return
-      cards.forEach(card => {
+      const updates = cards.map(card => {
         const text = card.querySelector('.updates-card__text')
         const button = card.querySelector('.updates-card__expand')
-        if (text && button) button.hidden = !text.classList.contains('is-expanded') && text.scrollHeight <= text.clientHeight + 1
-      })
+        if (!text || !button) return null
+        return { button, hidden: !text.classList.contains('is-expanded') && text.scrollHeight <= text.clientHeight + 1 }
+      }).filter(Boolean)
+      updates.forEach(({ button, hidden }) => { button.hidden = hidden })
+    }
+    const scheduleRefreshText = () => {
+      if (resizeFrame || runtime.isDestroyed()) return
+      resizeFrame = runtime.addFrame(window.requestAnimationFrame(() => {
+        resizeFrame = 0
+        refreshText()
+      }))
     }
 
     const updateOrderControls = () => {
       root.dataset.sortOrder = sortOrder
       if (orderControls) {
-        orderControls.hidden = false
+        orderControls.hidden = cards.length === 0
         orderControls.dataset.activeOrder = sortOrder
       }
       orderControls?.querySelectorAll('[data-update-sort]').forEach(button => {
@@ -65,7 +75,10 @@
       const orderedCards = sortOrder === 'latest' ? cards : [...cards].sort((a, b) =>
         Date.parse(a.querySelector('time').dateTime) - Date.parse(b.querySelector('time').dateTime)
           || Number(a.dataset.updateOrder) - Number(b.dataset.updateOrder))
-      orderedCards.forEach(card => (singleColumn ? feed : lanes[card.dataset.updateKind]).append(card))
+      orderedCards.forEach(card => {
+        const target = singleColumn ? feed : (lanes[card.dataset.updateKind] || lanes.text)
+        target?.append(card)
+      })
       columns.hidden = singleColumn
       feed.hidden = !singleColumn
       feed.setAttribute('aria-label', sortOrder === 'oldest' ? '按时间正序排列的动态' : '按时间倒序排列的动态')
@@ -211,7 +224,7 @@
       finishOrderTransition()
       layout()
     })
-    runtime.addListener(window, 'resize', refreshText)
+    runtime.addListener(window, 'resize', scheduleRefreshText)
     runtime.addCleanup(() => {
       finishOrderTransition()
       if (dialog.open) dialog.close()
@@ -219,6 +232,54 @@
       fullImage.removeAttribute('src')
     })
     layout()
+    const anchorRequest = window.SitePjaxNavigation?.getUpdatesAnchorRequest?.()
+    const anchorHash = anchorRequest?.hash || window.location.hash
+    const anchor = /^#update-[a-z0-9-]+$/i.test(anchorHash) && root.querySelector(anchorHash)
+    if (anchor && !anchorRequest?.restore) {
+      let cancelled = false
+      let scrolling = false
+      let visibleFrames = 0
+      const started = performance.now()
+      const cancelAnchor = () => {
+        cancelled = true
+        if (scrolling) window.scrollTo({ top: window.scrollY, left: window.scrollX, behavior: 'instant' })
+        scrolling = false
+      }
+      runtime.addListener(window, 'wheel', cancelAnchor, { passive: true })
+      runtime.addListener(window, 'touchstart', cancelAnchor, { passive: true })
+      runtime.addListener(window, 'pointerdown', cancelAnchor, { passive: true })
+      runtime.addListener(window, 'keydown', event => {
+        if (['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' '].includes(event.key)) cancelAnchor()
+      })
+      runtime.addCleanup(cancelAnchor)
+      const positionAnchor = () => {
+        if (cancelled || runtime.isDestroyed() || !root.isConnected) return
+        const style = root.closest('#content-inner')?.querySelector('link[href*="/css/pages/updates.css"]')
+        const visible = !document.documentElement.matches('.pjax-content-preparing, .pjax-content-leaving')
+          && (!style || Boolean(style.sheet)) && root.dataset.ready === 'true'
+          && getComputedStyle(anchor).opacity !== '0'
+        if (!visible) visibleFrames = 0
+        if (!visible || ++visibleFrames < 2) {
+          if (performance.now() - started < 1500) queueAnchor()
+          return
+        }
+        // offsetTop follows the completed lane layout, independent of the
+        // card's small entrance translate. Leave room for the fixed capsule.
+        let top = 0
+        for (let node = anchor; node; node = node.offsetParent) top += node.offsetTop
+        const navHeight = document.querySelector('#nav')?.offsetHeight || 72
+        scrolling = !reducedMotion.matches
+        window.scrollTo({ top: Math.max(0, top - navHeight - 16), left: 0, behavior: scrolling ? 'smooth' : 'instant' })
+        runtime.addTimer(window.setTimeout(() => { scrolling = false }, 1000))
+      }
+      const queueAnchor = () => {
+        const frame = runtime.addFrame(window.requestAnimationFrame(() => {
+          runtime.removeFrame(frame)
+          positionAnchor()
+        }))
+      }
+      queueAnchor()
+    }
     document.fonts?.ready.then(refreshText)
     return { root, destroy: () => runtime.destroy() }
   }

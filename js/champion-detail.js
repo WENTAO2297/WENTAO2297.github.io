@@ -5,13 +5,6 @@
 (() => {
   'use strict'
 
-  const MOVE_DURATION_MS = 560
-  const FLIP_DURATION_MS = 460
-  const FLIP_DELAY_MS = 130
-  const FINAL_MOVE_DURATION_MS = 400
-  const MATCHES_REVEAL_DELAY_MS = 190
-  const RETURN_TRANSITION_DURATION_MS = 320
-  const TRANSITION_FALLBACK_BUFFER_MS = 140
   const MVP_PREPARE_TIMEOUT_MS = 1800
   const MATCH_CARD_GAP_PX = 18
   const MATCH_DRAG_THRESHOLD_PX = 6
@@ -25,6 +18,9 @@
     'is-detail-card-visible',
     'is-detail-content-visible',
     'is-detail-copy-visible',
+    'is-detail-surface-visible',
+    'is-detail-meta-visible',
+    'is-detail-body-visible',
     'is-detail-matches-visible'
   ]
 
@@ -43,9 +39,6 @@
     heroDetails: new Map(),
     detailId: null,
     panel: null,
-    transitionSlot: null,
-    cardSlot: null,
-    flipCard: null,
     matchViewport: null,
     heroTimeline: null,
     heroDetail: null,
@@ -57,10 +50,11 @@
     isManagingScrollRestoration: false,
     /** @type {TimelineScrollRestore|null} */
     timelineScrollRestore: null,
-    transitionCard: null,
     state: 'timeline',
     pageGeneration: 0,
     pendingDetailOpen: null,
+    historyClosePending: false,
+    transitionCard: null,
     pagePath: '',
     pageSearch: ''
   }
@@ -103,16 +97,11 @@
     return transitionRuntime.addTimer(timer)
   }
 
-  const cancelTimer = timer => {
-    if (timer == null) return
-    window.clearTimeout(timer)
-    runtime.transitionRuntime?.removeTimer(timer)
-  }
-
   const clearAsyncWork = () => {
     runtime.transitionRuntime?.destroy()
     runtime.transitionRuntime = null
-    runtime.root?.classList.remove('is-returning-to-timeline', 'is-returning-to-timeline-play')
+    runtime.transitionCard?.remove()
+    runtime.transitionCard = null
   }
 
   const getPageScrollY = () => {
@@ -286,7 +275,8 @@
     prepareMvpVisual(visual?.currentSrc || visual?.src || '').then(() => {
       if (runtime.pendingDetailOpen !== transaction || runtime.root !== transaction.root || !transaction.root?.isConnected || runtime.state !== 'timeline') return
       clearPendingDetailOpen(transaction)
-      openDetail(trigger, context)
+      const selectedTrigger = getDetailTrigger(runtime.root, id)
+      if (selectedTrigger) openDetail(selectedTrigger, context)
     })
   }
 
@@ -294,10 +284,8 @@
     if (!isKnownDetailId(id)) return false
     const panel = runtime.panels.get(id)
     const hero = runtime.heroDetails.get(id)
-    const transitionSlot = panel.querySelector('[data-detail-transition-slot]')
     const cardSlot = panel.querySelector('.championship-detail__card-slot')
-    const flipCard = panel.querySelector('[data-detail-flip]')
-    if (!transitionSlot || !cardSlot || !flipCard) return false
+    if (!cardSlot) return false
 
     hideAllPanels()
     panel.hidden = false
@@ -316,15 +304,8 @@
     runtime.detailId = id
     runtime.panel = panel
     runtime.heroDetail = hero
-    runtime.transitionSlot = transitionSlot
-    runtime.cardSlot = cardSlot
-    runtime.flipCard = flipCard
     runtime.matchViewport = panel.querySelector('.championship-detail__match-viewport')
     return true
-  }
-
-  const setOriginHidden = hidden => {
-    runtime.originCard?.classList.toggle('is-detail-origin-hidden', hidden)
   }
 
   const rememberOrigin = (trigger, context = {}) => {
@@ -349,43 +330,7 @@
     runtime.originIndex = index
   }
 
-  const positionOriginCard = () => {
-    const openContext = runtime.openContext
-    const originSlug = openContext?.slug || runtime.originSlug
-    const originIndex = Number.isInteger(openContext?.index)
-      ? openContext.index
-      : runtime.originIndex
-    if (window.ChampionshipTimeline?.centerBySlug?.(originSlug)) return true
-
-    const events = Array.from(runtime.root?.querySelectorAll('.championship-event') || [])
-    if (!runtime.viewport || !events.length) return false
-    const slugEvent = events.find(event => (
-      event.querySelector('[data-championship-detail]')?.getAttribute('data-championship-detail') === originSlug
-    ))
-    const indexedEvent = Number.isInteger(originIndex) && originIndex >= 0 && events[originIndex] === slugEvent
-      ? events[originIndex]
-      : null
-    const targetEvent = slugEvent || indexedEvent
-    if (!targetEvent?.offsetWidth || !runtime.viewport.clientWidth) return false
-
-    const maxScrollLeft = Math.max(0, runtime.viewport.scrollWidth - runtime.viewport.clientWidth)
-    const targetLeft = targetEvent.offsetLeft + targetEvent.offsetWidth / 2 - runtime.viewport.clientWidth / 2
-    const previousScrollBehavior = runtime.viewport.style.scrollBehavior
-    const previousSnapType = runtime.viewport.style.scrollSnapType
-    runtime.viewport.style.scrollBehavior = 'auto'
-    runtime.viewport.style.scrollSnapType = 'none'
-    runtime.viewport.scrollLeft = Math.max(0, Math.min(maxScrollLeft, targetLeft))
-    void runtime.viewport.offsetWidth
-    runtime.viewport.style.scrollSnapType = previousSnapType
-    runtime.viewport.style.scrollBehavior = previousScrollBehavior
-    events.forEach(event => {
-      const isCurrent = event === targetEvent
-      event.classList.toggle('is-current', isCurrent)
-      if (isCurrent) event.setAttribute('aria-current', 'true')
-      else event.removeAttribute('aria-current')
-    })
-    return true
-  }
+  const positionOriginCard = () => window.ChampionshipTimeline?.centerBySlug?.(runtime.openContext?.slug || runtime.originSlug) || false
 
   const positionMatchesAtLatest = () => {
     const viewport = runtime.matchViewport
@@ -400,118 +345,23 @@
     viewport.style.scrollBehavior = previousBehavior
   }
 
-  const removeTransitionCard = () => {
-    runtime.transitionCard?.remove()
-    runtime.transitionCard = null
-  }
-
-  const isValidRect = rect => rect && rect.width > 0 && rect.height > 0
-
-  const applyRect = (element, rect) => {
-    element.style.left = `${rect.left}px`
-    element.style.top = `${rect.top}px`
-    element.style.width = `${rect.width}px`
-    element.style.height = `${rect.height}px`
-  }
-
-  const waitForTransition = (element, propertyNames, durationMs, generation, callback) => {
-    const transitionRuntime = getTransitionRuntime()
-    if (!transitionRuntime) return
-    const expectedProperties = Array.isArray(propertyNames) ? propertyNames : [propertyNames]
-    let finished = false
-    let cleaned = false
-    let fallback = null
-
-    const cleanup = () => {
-      if (cleaned) return
-      cleaned = true
-      removeListener?.()
-      cancelTimer(fallback)
-      fallback = null
-    }
-    const finish = () => {
-      if (finished) return
-      finished = true
-      cleanup()
-      if (generation === runtime.pageGeneration) callback()
-    }
-    const handleTransitionEnd = event => {
-      if (event.target === element && expectedProperties.includes(event.propertyName)) finish()
-    }
-
-    const removeListener = transitionRuntime.addListener(element, 'transitionend', handleTransitionEnd)
-    transitionRuntime.addCleanup(cleanup)
-    fallback = queueTimer(finish, durationMs + TRANSITION_FALLBACK_BUFFER_MS)
-  }
-
-  const createTransitionCard = rect => {
-    if (!runtime.flipCard || !isValidRect(rect)) return null
-    removeTransitionCard()
-    const clone = runtime.flipCard.cloneNode(true)
-    clone.removeAttribute('data-detail-flip')
-    clone.classList.add('championship-detail__transition-card')
-    clone.setAttribute('aria-hidden', 'true')
-    clone.querySelectorAll('[id]').forEach(element => element.removeAttribute('id'))
-    applyRect(clone, rect)
-    document.body.appendChild(clone)
-    void clone.offsetWidth
-    runtime.transitionCard = clone
-    return clone
-  }
-
-  const moveTransitionCard = (clone, sourceRect, targetRect, generation, callback, durationMs = MOVE_DURATION_MS) => {
-    if (!clone || !isValidRect(sourceRect) || !isValidRect(targetRect)) {
-      callback()
-      return
-    }
-    queueFrame(() => {
-      if (generation !== runtime.pageGeneration || clone !== runtime.transitionCard) return
-      const translateX = targetRect.left - sourceRect.left
-      const translateY = targetRect.top - sourceRect.top
-      const scaleX = targetRect.width / sourceRect.width
-      const scaleY = targetRect.height / sourceRect.height
-      waitForTransition(clone, 'transform', durationMs, generation, callback)
-      clone.style.setProperty('--detail-move-duration', `${durationMs}ms`)
-      clone.style.transform = `translate3d(${translateX}px, ${translateY}px, 0) scale(${scaleX}, ${scaleY})`
-    })
-  }
-
-  const flipTransitionCard = (clone, generation, callback) => {
-    const inner = clone?.querySelector('.championship-detail__flip-inner')
-    if (!inner) {
-      callback()
-      return
-    }
-    queueFrame(() => {
-      if (generation !== runtime.pageGeneration || clone !== runtime.transitionCard) return
-      waitForTransition(inner, 'transform', FLIP_DURATION_MS, generation, callback)
-      clone.classList.add('is-flipped')
-    })
-  }
-
   const resetSelection = () => {
+    runtime.historyClosePending = false
     hideAllPanels()
     runtime.detailId = null
     runtime.panel = null
-    runtime.transitionSlot = null
-    runtime.cardSlot = null
-    runtime.flipCard = null
     runtime.matchViewport = null
     runtime.heroDetail = null
   }
 
-  const restoreTimeline = ({ position = true, preserveReturnAnimation = false } = {}) => {
-    removeTransitionCard()
+  const restoreTimeline = ({ position = true } = {}) => {
     if (position) positionOriginCard()
     restoreTimelineScrollControls()
     restoreScrollRestoration()
     runtime.originCard?.setAttribute('aria-expanded', 'false')
-    setOriginHidden(false)
+    runtime.originCard?.closest('.championship-event')?.classList.remove('is-origin-hidden')
     runtime.originCard = null
     clearRootState()
-    if (!preserveReturnAnimation) {
-      runtime.root?.classList.remove('is-returning-to-timeline', 'is-returning-to-timeline-play')
-    }
     showDetailHero(false)
     resetSelection()
     runtime.originSlug = null
@@ -536,6 +386,7 @@
     clearAsyncWork()
     if (clearHash) removeDetailHash()
     restoreTimeline()
+    window.ChampionshipTimeline?.replayEntry?.()
   }
 
   const destroy = () => {
@@ -570,183 +421,138 @@
       title: document.title,
       uid: `pjax${Date.now()}_champion-detail`,
       scrollPos: Array.isArray(state.scrollPos) ? state.scrollPos : fallbackScrollPosition,
-      championDetail: id
+      championDetail: id,
+      championDetailFromTimeline: true
     }, document.title, targetPath)
   }
 
-  const finishOpen = generation => {
-    if (generation !== runtime.pageGeneration) return
-    clearRootState()
-    runtime.root?.classList.add(
-      'is-detail',
-      'is-detail-layout',
-      'is-detail-card-visible',
-      'is-detail-content-visible',
-      'is-detail-copy-visible',
-      'is-detail-matches-visible'
-    )
+  const revealAll = () => {
+    runtime.root?.classList.add('is-detail-card-visible', 'is-detail-content-visible', 'is-detail-copy-visible', 'is-detail-surface-visible', 'is-detail-meta-visible', 'is-detail-body-visible', 'is-detail-matches-visible')
     showDetailHero(true)
-    runtime.state = 'detail'
-  }
-
-  const startFinalCardPlacement = (clone, sourceRect, finalRect, generation) => {
-    if (generation !== runtime.pageGeneration) return
-    runtime.root?.classList.add('is-detail-content-visible', 'is-detail-copy-visible')
-    showDetailHero(true)
-    queueTimer(() => {
-      if (generation === runtime.pageGeneration) runtime.root?.classList.add('is-detail-matches-visible')
-    }, MATCHES_REVEAL_DELAY_MS)
-    moveTransitionCard(clone, sourceRect, finalRect, generation, () => {
-      if (generation !== runtime.pageGeneration) return
-      removeTransitionCard()
-      runtime.root?.classList.add('is-detail-card-visible', 'is-detail-matches-visible')
-      finishOpen(generation)
-    }, FINAL_MOVE_DURATION_MS)
-  }
-
-  const startSharedCardTransition = (clone, sourceRect, transitionRect, finalRect, generation) => {
-    let moveComplete = false
-    let flipComplete = false
-    const finishSharedCard = () => {
-      if (!moveComplete || !flipComplete || generation !== runtime.pageGeneration) return
-      startFinalCardPlacement(clone, sourceRect, finalRect, generation)
-    }
-    moveTransitionCard(clone, sourceRect, transitionRect, generation, () => {
-      moveComplete = true
-      finishSharedCard()
-    })
-    queueTimer(() => {
-      if (generation !== runtime.pageGeneration || clone !== runtime.transitionCard) return
-      flipTransitionCard(clone, generation, () => {
-        flipComplete = true
-        finishSharedCard()
-      })
-    }, FLIP_DELAY_MS)
   }
 
   const showDetailImmediately = (trigger, id, updateHistory = false, context = {}) => {
-    const timelineScrollY = getPageScrollY()
-    if (!trigger || runtime.state !== 'timeline' || !selectDetail(id)) return
+    if (!trigger || runtime.state !== 'timeline') return
+    window.ChampionshipTimeline?.centerBySlug?.(id)
+    trigger = getDetailTrigger(runtime.root, id)
+    if (!trigger || !selectDetail(id)) return
     clearAsyncWork()
     runtime.pageGeneration += 1
-    rememberOrigin(trigger, { ...context, timelineScrollY })
-    positionOriginCard()
+    rememberOrigin(trigger, context)
     trigger.setAttribute('aria-expanded', 'true')
-    setOriginHidden(true)
-    positionMatchesAtLatest()
     clearRootState()
-    runtime.root?.classList.add(
-      'is-detail',
-      'is-detail-layout',
-      'is-detail-card-visible',
-      'is-detail-content-visible',
-      'is-detail-copy-visible',
-      'is-detail-matches-visible'
-    )
-    showDetailHero(true)
+    runtime.root.classList.add('is-detail', 'is-detail-layout')
+    runtime.root.dispatchEvent(new CustomEvent('championship:detail-opening'))
+    revealAll()
+    positionMatchesAtLatest()
     runtime.state = 'detail'
     if (updateHistory) setHistoryDetail(id)
   }
 
   const openDetail = (trigger, context = {}) => {
     const id = context.slug || getTriggerId(trigger)
-    const timelineScrollY = getPageScrollY()
-    if (context.slug && context.slug !== getTriggerId(trigger)) return
-    if (!trigger || runtime.state !== 'timeline' || !selectDetail(id)) return
-    if (prefersReducedMotion()) {
-      showDetailImmediately(trigger, id, true, context)
-      return
-    }
-
+    if (!trigger || runtime.state !== 'timeline') return
+    if (prefersReducedMotion()) { showDetailImmediately(trigger, id, true, context); return }
+    if (!selectDetail(id)) return
     clearAsyncWork()
-    runtime.pageGeneration += 1
-    const generation = runtime.pageGeneration
-    const sourceRect = trigger.getBoundingClientRect()
-    if (!isValidRect(sourceRect)) {
-      resetSelection()
-      return
-    }
-
-    runtime.state = 'transitioning-to-detail'
-    rememberOrigin(trigger, { ...context, timelineScrollY })
+    const generation = ++runtime.pageGeneration
+    const sourceStyle = getComputedStyle(trigger)
+    const source = trigger.getBoundingClientRect()
+    rememberOrigin(trigger, context)
     trigger.setAttribute('aria-expanded', 'true')
-    positionMatchesAtLatest()
     clearRootState()
-    runtime.root?.classList.add('is-detail-layout', 'is-detail-opening')
-    runtime.root?.setAttribute('aria-busy', 'true')
+    runtime.state = 'transitioning-to-detail'
+    runtime.root.classList.add('is-detail-layout', 'is-detail-opening')
+    runtime.root.setAttribute('aria-busy', 'true')
+    runtime.root.dispatchEvent(new CustomEvent('championship:detail-opening'))
     setHistoryDetail(id)
-
-    queueFrame(() => queueFrame(() => {
+    positionMatchesAtLatest()
+    const target = runtime.panel.querySelector('.championship-detail__card-slot').getBoundingClientRect()
+    // Both faces stay in the portrait aspect ratio. Only the outer position moves.
+    const clone = document.createElement('div')
+    clone.className = 'championship-detail__transition-card type-champions'
+    // Carry source colors and text, but inherit live material tokens from the root.
+    const materialAliases = new Set(['--glass-blur', '--site-glass-filter', '--capsule-surface-filter', '--gitalk-blur', '--moments-panel-blur'])
+    for (const name of sourceStyle) {
+      if (name.startsWith('--') && !name.startsWith('--champions-') && !name.startsWith('--carousel-') && !name.startsWith('--site-material-') && !materialAliases.has(name)) clone.style.setProperty(name, sourceStyle.getPropertyValue(name))
+    }
+    for (const name of ['--champions-panel-bg', '--champions-card-radius', '--champions-card-shadow', '--champions-gold', '--champions-major-title-color']) clone.style.setProperty(name, sourceStyle.getPropertyValue(name))
+    for (const name of ['color', 'font-family', 'font-size', 'line-height']) clone.style.setProperty(name, sourceStyle.getPropertyValue(name))
+    clone.setAttribute('aria-hidden', 'true')
+    Object.assign(clone.style, { left: `${source.left}px`, top: `${source.top}px`, width: `${source.width}px`, height: `${source.height}px` })
+    const inner = document.createElement('div')
+    inner.className = 'championship-detail__flip-inner'
+    const front = document.createElement('div')
+    front.className = 'championship-detail__flip-face championship-detail__flip-face--front'
+    const card = trigger.cloneNode(true)
+    for (const name of ['border-color', 'border-radius', 'box-shadow', 'background-color', 'background-image', 'color']) card.style.setProperty(name, sourceStyle.getPropertyValue(name))
+    const sourceCover = trigger.querySelector('.championship-card__cover')
+    const clonedCover = card.querySelector('.championship-card__cover')
+    if (sourceCover && clonedCover) clonedCover.style.filter = getComputedStyle(sourceCover).filter
+    const sourceImage = sourceCover?.querySelector('img')
+    if (sourceImage) card.querySelector('.championship-card__cover img').style.filter = getComputedStyle(sourceImage).filter
+    card.removeAttribute('data-championship-detail'); card.removeAttribute('aria-expanded'); card.disabled = false
+    front.appendChild(card)
+    const back = document.createElement('div')
+    back.className = 'championship-detail__flip-face championship-detail__flip-face--back'
+    const portrait = runtime.panel.querySelector('.championship-detail__portrait').cloneNode(true)
+    back.appendChild(portrait)
+    inner.append(front, back); clone.appendChild(inner)
+    clone.querySelectorAll('[id]').forEach(element => element.removeAttribute('id'))
+    document.body.appendChild(clone); runtime.transitionCard = clone
+    trigger.closest('.championship-event')?.classList.add('is-origin-hidden')
+    // One 3D surface carries both material and geometry; no screen-space blur proxy.
+    const flip = inner.animate([{ transform: 'rotateY(0deg)' }, { transform: 'rotateY(180deg)' }], { duration: 420, easing: 'cubic-bezier(.45,0,.2,1)', fill: 'forwards' })
+    let movement = null
+    const finishOpening = () => {
       if (generation !== runtime.pageGeneration) return
-      const transitionRect = runtime.transitionSlot?.getBoundingClientRect()
-      const finalRect = runtime.cardSlot?.getBoundingClientRect()
-      if (!isValidRect(transitionRect) || !isValidRect(finalRect)) {
-        abortToTimeline({ clearHash: true })
-        return
-      }
-      const clone = createTransitionCard(sourceRect)
-      if (!clone) {
-        abortToTimeline({ clearHash: true })
-        return
-      }
-      setOriginHidden(true)
-      startSharedCardTransition(clone, sourceRect, transitionRect, finalRect, generation)
-    }))
+      runtime.root?.classList.remove('is-detail-opening')
+      runtime.root?.classList.add('is-detail')
+      runtime.root?.removeAttribute('aria-busy')
+      runtime.state = 'detail'
+    }
+    const revealLandedContent = () => {
+      if (generation !== runtime.pageGeneration) return
+      runtime.root?.classList.add('is-detail-surface-visible', 'is-detail-body-visible', 'is-detail-content-visible', 'is-detail-matches-visible')
+      const copy = runtime.panel.querySelector('.championship-detail__copy')
+      const content = runtime.panel.querySelector('.championship-detail__content')
+      const matches = runtime.panel.querySelector('.championship-detail__matches')
+      // Both regions start in the same style transaction after the portrait takes over.
+      Promise.allSettled([copy, content, matches].filter(Boolean).flatMap(element => element.getAnimations().map(animation => animation.finished))).then(finishOpening)
+    }
+    const startMovement = () => {
+      if (generation !== runtime.pageGeneration || clone !== runtime.transitionCard) return
+      clone.dataset.phase = 'move'
+      movement = clone.animate([
+        { transform: 'translateX(0)' },
+        { transform: `translateX(${target.left - source.left}px)` }
+      ], { duration: 360, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' })
+      movement.finished.then(() => {
+        if (generation !== runtime.pageGeneration || clone !== runtime.transitionCard) return
+        runtime.root?.classList.add('is-detail-card-visible')
+        queueFrame(() => {
+          if (generation !== runtime.pageGeneration) return
+          clone.remove(); runtime.transitionCard = null
+          revealLandedContent()
+        })
+      }).catch(() => {})
+    }
+    clone.dataset.phase = 'flip'
+    flip.finished.then(startMovement).catch(() => {})
+    getTransitionRuntime()?.addCleanup(() => { flip.cancel(); movement?.cancel(); clone.remove() })
+    const step = (delay, className) => queueTimer(() => {
+      if (generation !== runtime.pageGeneration) return
+      runtime.root?.classList.add(className)
+      if (className === 'is-detail-copy-visible') showDetailHero(true)
+    }, delay)
+    step(380, 'is-detail-copy-visible')
+    step(460, 'is-detail-meta-visible')
   }
 
   const startReturnAnimation = generation => {
     if (generation !== runtime.pageGeneration) return
-
-    const root = runtime.root
-    const timelineView = runtime.timelineView
-    const focusTarget = runtime.originCard
-    if (!root || !timelineView) {
-      restoreTimeline({ position: false })
-      return
-    }
-
-    root.classList.add('is-returning-to-timeline')
-    restoreTimeline({ position: false, preserveReturnAnimation: true })
-
-    let fallbackTimer = null
-    const finish = () => {
-      if (generation !== runtime.pageGeneration) return
-      cleanup()
-      root.classList.remove('is-returning-to-timeline', 'is-returning-to-timeline-play')
-      focusTarget?.focus({ preventScroll: true })
-    }
-    const handleTransitionEnd = event => {
-      if (event.target === timelineView && event.propertyName === 'opacity') finish()
-    }
-    const cleanup = () => {
-      removeTransitionListener?.()
-      cancelTimer(fallbackTimer)
-      fallbackTimer = null
-    }
-
-    if (prefersReducedMotion()) {
-      restoreTimeline({ position: false })
-      focusTarget?.focus({ preventScroll: true })
-      return
-    }
-
-    const transitionRuntime = getTransitionRuntime()
-    if (!transitionRuntime) {
-      restoreTimeline({ position: false })
-      focusTarget?.focus({ preventScroll: true })
-      return
-    }
-    const removeTransitionListener = transitionRuntime.addListener(timelineView, 'transitionend', handleTransitionEnd)
-    transitionRuntime.addCleanup(cleanup)
-    void timelineView.offsetWidth
-    queueFrame(() => {
-      if (generation !== runtime.pageGeneration) return
-      queueFrame(() => {
-        if (generation !== runtime.pageGeneration) return
-        root.classList.add('is-returning-to-timeline-play')
-        fallbackTimer = queueTimer(finish, RETURN_TRANSITION_DURATION_MS + 80)
-      })
-    })
+    restoreTimeline({ position: false })
+    window.ChampionshipTimeline?.replayEntry?.()
   }
 
   const completeReturnPosition = (generation, callback) => {
@@ -788,60 +594,30 @@
     }))
   }
 
-  const prepareTimelineForReturn = () => {
-    removeTransitionCard()
-    if (!runtime.originCard) return
-    runtime.originCard.classList.remove('is-detail-origin-hidden')
-    ;['opacity', 'visibility', 'transform', 'translate', 'transition'].forEach(property => {
-      runtime.originCard.style.removeProperty(property)
-    })
-    runtime.originCard.setAttribute('aria-expanded', 'false')
-  }
-
   const closeDetail = animate => {
     if (!runtime.panel || runtime.state === 'timeline' || runtime.state === 'transitioning-to-timeline') return
-    if (runtime.state === 'transitioning-to-detail') {
-      abortToTimeline()
-      return
-    }
-    if (!animate || prefersReducedMotion()) {
-      runtime.pageGeneration += 1
-      clearAsyncWork()
-      const generation = runtime.pageGeneration
-      prepareReturnPosition(generation, () => {
-        completeReturnPosition(generation, () => startReturnAnimation(generation))
-      })
-      return
-    }
-
     clearAsyncWork()
-    runtime.pageGeneration += 1
-    const generation = runtime.pageGeneration
+    const generation = ++runtime.pageGeneration
     runtime.state = 'transitioning-to-timeline'
-    prepareTimelineForReturn()
-    clearRootState()
-    runtime.root?.classList.add(
-      'is-detail-layout',
-      'is-detail-closing',
-      'is-detail-card-visible',
-      'is-return-positioning',
-      'is-restoring-timeline-view'
-    )
+    runtime.root?.classList.add('is-detail-closing', 'is-return-positioning', 'is-restoring-timeline-view')
     runtime.root?.setAttribute('aria-busy', 'true')
     prepareReturnPosition(generation, () => {
-      completeReturnPosition(generation, () => startReturnAnimation(generation))
+      completeReturnPosition(generation, () => {
+        if (!animate || prefersReducedMotion()) restoreTimeline({ position: false })
+        else queueTimer(() => startReturnAnimation(generation), 300)
+      })
     })
   }
 
   const requestClose = () => {
-    if (runtime.state === 'timeline' || runtime.state === 'transitioning-to-timeline') return
-    const id = runtime.detailId
-    if (runtime.state === 'transitioning-to-detail') {
-      removeDetailHash()
-      abortToTimeline()
+    if (runtime.pendingDetailOpen) {
+      clearPendingDetailOpen(runtime.pendingDetailOpen)
       return
     }
-    if (window.location.hash === `#${id}` && window.history.state?.championDetail === id) {
+    if (runtime.historyClosePending || runtime.state === 'timeline' || runtime.state === 'transitioning-to-timeline') return
+    const id = runtime.detailId
+    if (window.location.hash === `#${id}` && window.history.state?.championDetail === id && window.history.state?.championDetailFromTimeline) {
+      runtime.historyClosePending = true
       window.history.back()
       return
     }
@@ -859,6 +635,20 @@
     if (wantsDetail && runtime.detailId !== requestedId) {
       abortToTimeline()
       showDetailImmediately(getDetailTrigger(runtime.root, requestedId), requestedId)
+      return
+    }
+    if (wantsDetail && runtime.state === 'transitioning-to-timeline') {
+      // Forward can revisit the same detail before Back finishes its close.
+      // Invalidate both queued positioning work and the delayed timeline reveal.
+      runtime.pageGeneration += 1
+      clearAsyncWork()
+      restoreTimelineScrollControls()
+      runtime.historyClosePending = false
+      clearRootState()
+      runtime.root?.classList.add('is-detail', 'is-detail-layout')
+      runtime.originCard?.setAttribute('aria-expanded', 'true')
+      revealAll()
+      runtime.state = 'detail'
       return
     }
     if (!wantsDetail && runtime.state === 'detail') closeDetail(true)
@@ -886,7 +676,8 @@
       })
     }
     addListener(viewport, 'pointerdown', event => {
-      if (event.pointerType === 'mouse' && event.button !== 0) return
+      // Touch/pen keep the browser's native scrolling, inertia and vertical pan.
+      if (event.pointerType !== 'mouse' || event.button !== 0) return
       drag.pointerId = event.pointerId
       drag.startX = event.clientX
       drag.startScrollLeft = viewport.scrollLeft
@@ -906,6 +697,7 @@
     })
     addListener(viewport, 'pointerup', resetDrag)
     addListener(viewport, 'pointercancel', resetDrag)
+    addListener(viewport, 'lostpointercapture', resetDrag)
     addListener(viewport, 'keydown', event => {
       if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
       event.preventDefault()
@@ -951,6 +743,12 @@
     const lifecycle = window.SitePageRuntime?.create?.({ name: 'champions-detail' })
     if (!lifecycle) return false
     runtime.lifecycle = lifecycle
+    if (!shell.classList.contains('is-ready')) {
+      lifecycle.addListener(root, 'championship:timeline-ready', () => {
+        if (!lifecycle.isDestroyed() && root.isConnected && document.querySelector('.champions-page') === root) initializeChampionDetailPage()
+      }, { once: true })
+      return true
+    }
 
     const panels = new Map(Array.from(root.querySelectorAll('[data-championship-detail-panel]')).map(panel => [panel.getAttribute('data-championship-detail-panel'), panel]))
     const heroDetails = new Map(Array.from(root.querySelectorAll('[data-champions-hero-detail]')).map(hero => [hero.getAttribute('data-champions-hero-detail'), hero]))
@@ -958,7 +756,11 @@
     for (const id of panels.keys()) {
       if (!validIds.has(id) || !heroDetails.has(id)) panels.delete(id)
     }
-    if (!panels.size) return false
+    if (!panels.size) {
+      root.removeAttribute('data-champions-pending')
+      destroy()
+      return false
+    }
 
     runtime.root = root
     runtime.viewport = viewport
@@ -1002,6 +804,7 @@
     root.querySelectorAll('.championship-detail__match-viewport').forEach(matchViewport => bindMatchTrack(matchViewport))
     bindImageFallbacks(root)
     syncFromUrl()
+    root.removeAttribute('data-champions-pending')
     return true
   }
 
@@ -1022,11 +825,6 @@
       if (!event.persisted || !document.querySelector('.champions-page')) return
       const hasDetailHash = isKnownDetailId(getHashDetailId())
       if (!hasDetailHash && runtime.root?.classList.contains('is-restoring-timeline-view')) {
-        runtime.pageGeneration += 1
-        clearAsyncWork()
-        restoreTimeline()
-      }
-      if (!hasDetailHash && runtime.root?.classList.contains('is-returning-to-timeline')) {
         runtime.pageGeneration += 1
         clearAsyncWork()
         restoreTimeline()

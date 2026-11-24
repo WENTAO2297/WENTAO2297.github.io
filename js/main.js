@@ -12,7 +12,7 @@ document.addEventListener('DOMContentLoaded', () => {
       $nav = document.getElementById('nav')
     }
 
-    const hideMenuIndex = window.innerWidth <= 768 || headerContentWidth > $nav.offsetWidth - 120
+    const hideMenuIndex = window.innerWidth <= 1240 || headerContentWidth > $nav.offsetWidth - 120
     $nav.classList.toggle('hide-menu', hideMenuIndex)
   }
 
@@ -308,6 +308,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     $figureHighlight.forEach(item => {
+      if (item.querySelector(':scope > .highlight-tools')) return
       let langName = ''
       if (isPrismjs) btf.wrap(item, 'figure', { class: 'highlight' })
 
@@ -807,10 +808,10 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!toggleMenu) return
     toggleMenu.setAttribute('aria-controls', 'sidebar-menus')
     toggleMenu.setAttribute('aria-expanded', 'false')
-    btf.addEventListenerPjax(toggleMenu, 'click', () => { sidebarFn.open() })
+    toggleMenu.addEventListener('click', () => { sidebarFn.open() })
 
     const closeButton = document.getElementById('mobile-menu-close')
-    closeButton && btf.addEventListenerPjax(closeButton, 'click', () => { sidebarFn.close() })
+    closeButton && closeButton.addEventListener('click', () => { sidebarFn.close() })
   }
 
   /**
@@ -866,7 +867,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!$table.length) return
 
     $table.forEach(item => {
-      if (!item.closest('.highlight')) {
+      if (!item.closest('.highlight') && !item.parentElement?.classList.contains('table-wrap')) {
         btf.wrap(item, 'div', { class: 'table-wrap' })
       }
     })
@@ -1008,6 +1009,7 @@ document.addEventListener('DOMContentLoaded', () => {
     })
 
     clickFnOfSubMenu()
+    openMobileMenu()
     GLOBAL_CONFIG.islazyloadPlugin && lazyloadImg()
     GLOBAL_CONFIG.copyright !== undefined && addCopyright()
 
@@ -1050,7 +1052,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
     forPostFn()
     GLOBAL_CONFIG_SITE.pageType !== 'shuoshuo' && btf.switchComments(document)
-    openMobileMenu()
   }
 
   btf.addGlobalFn('pjaxComplete', refreshFn, 'refreshFn')

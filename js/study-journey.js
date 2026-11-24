@@ -38,7 +38,6 @@
     if (!root) return
 
     root.removeAttribute('data-study-initialized')
-    root.removeAttribute('data-study-state')
     root.querySelectorAll(cardSelector).forEach(card => {
       card.style.removeProperty('opacity')
       card.style.removeProperty('transform')
@@ -54,24 +53,17 @@
     activeRoot = null
   }
 
-  const showStatic = (root, cards) => {
-    root.dataset.studyState = 'ready'
+  const showStatic = (_root, cards) => {
     cards.forEach(card => {
       card.style.opacity = '1'
       card.style.transform = 'none'
     })
   }
 
-  const finishStudyJourney = (root, currentGeneration) => {
-    if (!isLive(root, currentGeneration)) return
-    root.dataset.studyState = 'ready'
-  }
-
   const startCards = (root, cards, currentGeneration) => {
     if (!isLive(root, currentGeneration)) return
 
-    root.dataset.studyState = 'entering'
-    const animations = cards.map((card, index) => addAnimation(card.animate([
+    cards.forEach((card, index) => addAnimation(card.animate([
       { opacity: 0, transform: 'translate3d(0, 14px, 0)' },
       { opacity: 1, transform: 'translate3d(0, 0, 0)' }
     ], {
@@ -80,9 +72,6 @@
       easing: cardAnimation.easing,
       fill: 'both'
     })))
-
-    Promise.allSettled(animations.map(animation => animation.finished))
-      .then(() => finishStudyJourney(root, currentGeneration))
   }
 
   const isLive = (root, currentGeneration) =>
@@ -125,7 +114,6 @@
       return true
     }
 
-    root.dataset.studyState = 'pending'
     scheduleFrame(() => {
       scheduleFrame(() => {
         scheduleFrame(() => startCards(root, cards, currentGeneration))

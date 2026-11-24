@@ -27,23 +27,28 @@ body.site-video-body #body-wrap.type-changelog #page {
 }
 
 .changelog-page {
+  /* Trim only transparent heading leading; retain its font and line height. */
+  --site-title-ink-top: calc(var(--site-title-size) * 0.04980469 + 3.75000000px);
+  --site-title-ink-bottom: calc(var(--site-title-size) * 0.30224609 + -3.71484375px);
   width: calc(100% - var(--wide-page-gutter));
   max-width: var(--wide-page-max-width);
   margin: 0 auto;
-  padding: 26px 0 60px;
+  padding: var(--page-top-spacing) 0 60px;
   color: var(--site-text-primary);
   overflow-wrap: anywhere;
 }
 
 .changelog-page__heading {
-  margin-bottom: 24px;
+  display: grid;
+  gap: var(--card-spacing);
+  margin-bottom: var(--card-spacing);
 }
 
 .changelog-page .changelog-page__title {
-  margin: 0 0 8px;
-  font-size: clamp(30px, 3vw, 38px);
-  font-weight: 600;
-  line-height: 1.3;
+  margin: calc(-1 * var(--site-title-ink-top)) 0 calc(-1 * var(--site-title-ink-bottom));
+  font-size: var(--site-title-size);
+  font-weight: var(--site-title-weight);
+  line-height: var(--site-title-leading);
 }
 
 .changelog-page__description {
@@ -146,9 +151,9 @@ body.site-video-body #body-wrap.type-changelog #page {
 
 .changelog-page .changelog-entry__title {
   margin: 0 0 12px;
-  font-size: 18px;
-  font-weight: 500;
-  line-height: 1.5;
+  font-size: var(--site-card-title-size);
+  font-weight: var(--site-card-title-weight);
+  line-height: var(--site-card-title-leading);
 }
 
 .changelog-entry__content {
@@ -165,8 +170,7 @@ body.site-video-body #body-wrap.type-changelog #page {
 }
 
 @media (max-width: 760px) {
-  .changelog-page { padding: 16px 0 40px; }
-  .changelog-page__heading { margin: 0 0 20px; }
+  .changelog-page { padding-bottom: 40px; }
   .changelog-entry__card { padding: 22px 20px; }
 }
 
@@ -183,12 +187,15 @@ body.site-video-body #body-wrap.type-changelog #page {
     grid-template-columns: minmax(0, 1fr);
     gap: 12px;
     padding-left: 24px;
-    padding-bottom: 24px;
+    padding-bottom: var(--card-spacing);
   }
 
   .changelog-entry::before {
     top: 12px;
   }
+
+  /* Trim the date glyph leading; keep the latest badge surface and inner 12px gap. */
+  .changelog-entry__date time { margin-block: -5.92382813px -6.05566406px; }
 
   .changelog-entry__date {
     flex-direction: row;

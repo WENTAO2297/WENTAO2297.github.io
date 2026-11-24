@@ -5,11 +5,47 @@
   const controlledBodyClasses = ['site-video-body', 'home-dashboard-body']
   const stylesheetTimeout = 900
   const siteVideoIdleDelayMs = 1200
+  const slowNavigationRevealMs = 750
   const memorableMomentsDetailNavigationClass = 'is-memorable-moments-detail-navigation'
   const memorableMomentsRestoreClass = 'is-restoring-memorable-moments'
-  let pendingUrl = null
   let navigationGeneration = 0
   let siteVideoStartTimer = null
+  let outgoingContent = null
+  let slowNavigationTimer = null
+
+  const releaseOutgoingContent = () => {
+    if (slowNavigationTimer !== null) window.clearTimeout(slowNavigationTimer)
+    slowNavigationTimer = null
+    if (!outgoingContent) return
+    const { element, opacity, priority, inert, busy } = outgoingContent
+    if (opacity) element.style.setProperty('opacity', opacity, priority)
+    else element.style.removeProperty('opacity')
+    element.inert = inert
+    if (busy === null) element.removeAttribute('aria-busy')
+    else element.setAttribute('aria-busy', busy)
+    outgoingContent = null
+  }
+
+  const holdOutgoingContent = generation => {
+    const element = document.getElementById('content-inner')
+    if (!element) return
+    outgoingContent = {
+      element,
+      opacity: element.style.getPropertyValue('opacity'),
+      priority: element.style.getPropertyPriority('opacity'),
+      inert: element.inert,
+      busy: element.getAttribute('aria-busy')
+    }
+    element.inert = true
+    element.setAttribute('aria-busy', 'true')
+    slowNavigationTimer = window.setTimeout(() => {
+      slowNavigationTimer = null
+      if (generation !== navigationGeneration || element !== document.getElementById('content-inner')) return
+      // Keep the usual fast exit. On a slow connection, leave the outgoing page
+      // readable while the persistent navigation remains available to change course.
+      if (root.classList.contains('pjax-content-leaving')) element.style.setProperty('opacity', '1')
+    }, slowNavigationRevealMs)
+  }
 
   const clearMemorableMomentsNavigationState = () => {
     root.classList.remove(memorableMomentsDetailNavigationClass)
@@ -119,38 +155,16 @@
     })
   }
 
-  const waitForStylesheet = stylesheet => new Promise(resolve => {
-    try {
-      if (stylesheet.sheet) {
-        resolve()
-        return
-      }
-    } catch (error) {
-      // The load/error events and timeout below remain authoritative.
-    }
-
-    let settled = false
-    let timeout = null
-    const finish = () => {
-      if (settled) return
-      settled = true
-      stylesheet.removeEventListener('load', finish)
-      stylesheet.removeEventListener('error', finish)
-      if (timeout) window.clearTimeout(timeout)
-      resolve()
-    }
-
-    stylesheet.addEventListener('load', finish, { once: true })
-    stylesheet.addEventListener('error', finish, { once: true })
-    timeout = window.setTimeout(finish, stylesheetTimeout)
-  })
-
   const waitForContentStyles = content => {
     const stylesheets = content
       ? Array.from(content.querySelectorAll('link[rel="stylesheet"]'))
       : []
 
-    return Promise.all(stylesheets.map(waitForStylesheet))
+    if (!stylesheets.length) return Promise.resolve([])
+    if (window.SitePageRuntime?.waitForStylesheets) {
+      return window.SitePageRuntime.waitForStylesheets(stylesheets, { timeoutMs: stylesheetTimeout })
+    }
+    return Promise.resolve([])
   }
 
   const revealPreparedContent = async generation => {
@@ -161,7 +175,6 @@
     window.requestAnimationFrame(() => {
       if (generation !== navigationGeneration || content !== document.getElementById('content-inner')) return
       root.classList.remove('pjax-content-preparing', 'pjax-content-leaving')
-      pendingUrl = null
     })
   }
 
@@ -202,40 +215,26 @@
   syncPersistentShell()
   syncSiteVideoPlayback()
 
-  document.addEventListener('click', event => {
-    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-
-    const link = event.target.closest('a[href]')
-    if (!link || link.target === '_blank' || link.hasAttribute('download') || link.hasAttribute('data-no-pjax')) return
-
-    try {
-      const url = new URL(link.href, window.location.href)
-      if (url.origin === window.location.origin && url.protocol.startsWith('http') && !url.hash) pendingUrl = url.href
-    } catch (error) {
-      pendingUrl = null
-    }
-  }, true)
-
-  window.addEventListener('popstate', () => {
-    pendingUrl = window.location.href
-  }, true)
-
   document.addEventListener('pjax:send', () => {
     // Navbar/Header stay mounted as the persistent App Shell during PJAX navigation.
+    releaseOutgoingContent()
     navigationGeneration += 1
     root.classList.add('app-shell-persistent')
+    root.classList.remove('pjax-content-preparing')
     if (shouldPreserveMemorableMomentsShell()) root.classList.remove('pjax-content-leaving')
     else root.classList.add('pjax-content-leaving')
+    holdOutgoingContent(navigationGeneration)
     window.closeHomeDashboardSearchResults?.()
   })
 
-  document.addEventListener('pjax:complete', () => {
+  document.addEventListener('pjax:complete', event => {
+    if (!window.SitePjaxNavigation?.isCurrentRequest?.(event)) return
+    releaseOutgoingContent()
     // Butterfly syncs the persistent shell first; content stays gated until its local CSS is ready.
     const content = document.getElementById('content-inner')
     if (isMemorableMomentsRestore(content)) {
       root.classList.remove('pjax-content-preparing', 'pjax-content-leaving')
       clearMemorableMomentsNavigationState()
-      pendingUrl = null
       return
     }
     root.classList.add('pjax-content-preparing')
@@ -243,16 +242,24 @@
     revealPreparedContent(navigationGeneration)
   })
 
-  document.addEventListener('pjax:error', () => {
+  document.addEventListener('pjax:error', event => {
+    if (!window.SitePjaxNavigation?.isCurrentRequest?.(event)) return
+    releaseOutgoingContent()
     navigationGeneration += 1
     root.classList.remove('pjax-content-preparing', 'pjax-content-leaving')
     clearMemorableMomentsNavigationState()
-    window.location.href = pendingUrl || window.location.href
   })
 
   document.addEventListener('visibilitychange', syncSiteVideoPlayback)
   window.addEventListener('pageshow', syncSiteVideoPlayback)
-  window.addEventListener('pagehide', () => getSiteVideoElements().media?.pause?.())
+  window.addEventListener('pagehide', () => {
+    releaseOutgoingContent()
+    navigationGeneration += 1
+    root.classList.remove('pjax-content-preparing', 'pjax-content-leaving')
+    clearMemorableMomentsNavigationState()
+    window.SitePjaxNavigation?.cancelPendingRequest?.()
+    getSiteVideoElements().media?.pause?.()
+  })
   const motionPreference = window.matchMedia?.('(prefers-reduced-motion: reduce)')
   if (motionPreference?.addEventListener) motionPreference.addEventListener('change', syncSiteVideoPlayback)
   else motionPreference?.addListener?.(syncSiteVideoPlayback)

@@ -31,7 +31,8 @@
 
     const removeListener = record => {
       const index = listenerRecords.indexOf(record)
-      if (index >= 0) listenerRecords.splice(index, 1)
+      if (index < 0) return
+      listenerRecords.splice(index, 1)
       record.remove()
     }
 
@@ -60,9 +61,13 @@
         return animation
       }
       activeAnimations.add(animation)
+      let fill = 'none'
+      try { fill = animation.effect?.getTiming?.()?.fill || 'none' } catch {}
+      const persistsAfterFinish = fill === 'forwards' || fill === 'both'
       const finished = animation.finished
-      if (finished && typeof finished.then === 'function') {
-        Promise.resolve(finished).catch(() => {}).finally(() => activeAnimations.delete(animation))
+      if (!persistsAfterFinish && finished && typeof finished.then === 'function') {
+        const release = () => activeAnimations.delete(animation)
+        finished.then(release, release)
       }
       return animation
     }
@@ -73,22 +78,18 @@
 
     const addListener = (target, event, handler, options) => {
       if (runtimeDestroyed || !target) return () => {}
-      const add = typeof target.addEventListener === 'function'
-        ? target.addEventListener.bind(target)
-        : typeof target.addListener === 'function'
-          ? target.addListener.bind(target)
-          : null
-      if (!add) return () => {}
-
-      const remove = typeof target.removeEventListener === 'function'
-        ? target.removeEventListener.bind(target)
-        : typeof target.removeListener === 'function'
-          ? target.removeListener.bind(target)
-          : null
-      add(event, handler, options)
-      const record = {
-        remove: () => remove?.(event, handler, options)
+      let remove
+      if (typeof target.addEventListener === 'function') {
+        target.addEventListener(event, handler, options)
+        remove = () => target.removeEventListener?.(event, handler, options)
+      } else if (event === 'change' && typeof target.addListener === 'function') {
+        // Legacy MediaQueryList accepts only the callback, without an event name.
+        target.addListener(handler)
+        remove = () => target.removeListener?.(handler)
+      } else {
+        return () => {}
       }
+      const record = { remove }
       listenerRecords.push(record)
       return () => removeListener(record)
     }
@@ -158,5 +159,65 @@
     })
   }
 
-  window.SitePageRuntime = Object.freeze({ create })
+  const waitForStylesheet = (stylesheet, {
+    timeoutMs = 900,
+    signal = null,
+    checkMedia = false,
+    onCleanup = null
+  } = {}) => new Promise(resolve => {
+    if (!stylesheet) {
+      resolve(true)
+      return
+    }
+    if (signal?.aborted) {
+      resolve(false)
+      return
+    }
+    try {
+      if (stylesheet.sheet && (!checkMedia || stylesheet.media !== 'print')) {
+        resolve(true)
+        return
+      }
+    } catch {
+      // Access errors fall back to load/error events and timeout.
+    }
+
+    const setTimeoutFn = typeof window.setTimeout === 'function' ? window.setTimeout.bind(window) : setTimeout
+    const clearTimeoutFn = typeof window.clearTimeout === 'function' ? window.clearTimeout.bind(window) : clearTimeout
+    let settled = false
+    let timer = null
+    const settle = ok => {
+      if (settled) return
+      settled = true
+      stylesheet.removeEventListener?.('load', onLoad)
+      stylesheet.removeEventListener?.('error', onError)
+      signal?.removeEventListener?.('abort', onAbort)
+      if (timer !== null) clearTimeoutFn(timer)
+      resolve(ok)
+    }
+    const onLoad = () => settle(!checkMedia || stylesheet.media !== 'print')
+    const onError = () => settle(false)
+    const onAbort = () => settle(false)
+    const cancel = () => settle(false)
+
+    stylesheet.addEventListener?.('load', onLoad, { once: true })
+    stylesheet.addEventListener?.('error', onError, { once: true })
+    signal?.addEventListener?.('abort', onAbort, { once: true })
+    if (Number.isFinite(timeoutMs) && timeoutMs >= 0) {
+      timer = setTimeoutFn(cancel, timeoutMs)
+    }
+    if (typeof onCleanup === 'function') {
+      onCleanup(cancel)
+    }
+  })
+
+  const waitForStylesheets = (stylesheets, options = {}) => Promise.all(
+    Array.from(stylesheets || []).map(stylesheet => waitForStylesheet(stylesheet, options))
+  )
+
+  window.SitePageRuntime = Object.freeze({
+    create,
+    waitForStylesheet,
+    waitForStylesheets
+  })
 })()

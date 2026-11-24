@@ -21,8 +21,7 @@
     frames: new Set(),
     styleCleanups: [],
     useGlassLifecycle: false,
-    generation: 0,
-    replayGeneration: 0
+    generation: 0
   }
 
   const uniqueElements = elements => Array.from(new Set(elements.filter(Boolean)))
@@ -203,18 +202,13 @@
     })
     target.classList.remove(itemClass, itemPendingClass, itemPrerenderClass, itemVisibleClass)
     target.style.removeProperty('--page-motion-group')
-    target.removeAttribute('data-page-motion-replay')
   }
 
   const scanActiveTargets = container => queryAll(container, `.${itemClass}`)
 
   const clearTargets = container => {
-    queryAll(container, `.${itemClass}, .${itemPendingClass}, .${itemPrerenderClass}, .${itemVisibleClass}, [data-page-motion-replay]`)
+    queryAll(container, `.${itemClass}, .${itemPendingClass}, .${itemPrerenderClass}, .${itemVisibleClass}`)
       .forEach(clearTarget)
-  }
-
-  const clearReplayTargets = container => {
-    queryAll(container, '[data-page-motion-replay]').forEach(clearTarget)
   }
 
   const clearContainerState = container => {
@@ -231,7 +225,6 @@
     runtime.frames.clear()
     runtime.styleCleanups.splice(0).forEach(cleanupStyle => cleanupStyle())
     runtime.generation += 1
-    runtime.replayGeneration += 1
 
     clearTargets(runtime.container)
     clearContainerState(runtime.container)
@@ -251,35 +244,14 @@
 
   const waitForPageStyles = container => {
     const stylesheets = Array.from(container.querySelectorAll('link[rel="stylesheet"]'))
-
-    return Promise.all(stylesheets.map(stylesheet => new Promise(resolve => {
-      try {
-        if (stylesheet.sheet) {
-          resolve()
-          return
-        }
-      } catch {
-        // The load/error events below remain authoritative for inaccessible sheets.
-      }
-
-      let settled = false
-      let fallbackTimer = null
-      const finish = () => {
-        if (settled) return
-        settled = true
-        stylesheet.removeEventListener('load', finish)
-        stylesheet.removeEventListener('error', finish)
-        if (fallbackTimer) window.clearTimeout(fallbackTimer)
-        const cleanupIndex = runtime.styleCleanups.indexOf(finish)
-        if (cleanupIndex >= 0) runtime.styleCleanups.splice(cleanupIndex, 1)
-        resolve()
-      }
-
-      stylesheet.addEventListener('load', finish, { once: true })
-      stylesheet.addEventListener('error', finish, { once: true })
-      fallbackTimer = window.setTimeout(finish, 1500)
-      runtime.styleCleanups.push(finish)
-    })))
+    if (!stylesheets.length) return Promise.resolve([])
+    if (window.SitePageRuntime?.waitForStylesheets) {
+      return window.SitePageRuntime.waitForStylesheets(stylesheets, {
+        timeoutMs: 1500,
+        onCleanup: cancel => runtime.styleCleanups.push(cancel)
+      })
+    }
+    return Promise.resolve([])
   }
 
   const prepare = (container = getCurrentContainer()) => {
@@ -295,8 +267,6 @@
     container.dataset.pageMotionInitialized = 'true'
     container.classList.remove(containerActiveClass)
     container.classList.add(containerPendingClass, containerEnteringClass)
-
-    if (runtime.useGlassLifecycle) window.GlassCardLifecycle?.prepare(container)
 
     groups.forEach((group, groupIndex) => {
       group.forEach(target => {
@@ -327,15 +297,16 @@
     targets.forEach(target => {
       target.classList.remove(itemPendingClass)
       target.classList.add(itemPrerenderClass)
-      void target.offsetWidth
     })
+    // Commit the prepared state once for the whole group before revealing it.
+    // Reading after each write forces a style pass for every individual card.
+    if (targets.length) void container.offsetWidth
     return true
   }
 
   const reveal = (generation = runtime.generation, container = runtime.container) => {
     if (!isCurrent(generation, container)) return false
 
-    if (runtime.useGlassLifecycle) window.GlassCardLifecycle?.ready(container)
     scanActiveTargets(container).forEach(target => {
       target.classList.remove(itemPendingClass, itemPrerenderClass)
       target.classList.add(itemVisibleClass)
@@ -408,50 +379,7 @@
     }
   }
 
-  const replay = scope => {
-    const container = getCurrentContainer()
-    if (!isCurrent(runtime.generation, container) || !scope?.isConnected || !container.contains(scope)) return false
-
-    clearReplayTargets(container)
-    const targets = scanDeclarativeTargets(scope)
-      .filter(target => scope === target || scope.contains(target))
-    if (!targets.length) return false
-
-    const generation = runtime.generation
-    const replayGeneration = ++runtime.replayGeneration
-    const replayToken = String(replayGeneration)
-
-    targets.forEach(target => {
-      target.dataset.pageMotionReplay = replayToken
-      target.classList.remove(itemPrerenderClass, itemVisibleClass)
-      target.classList.add(itemClass, itemPendingClass)
-      target.style.setProperty('--page-motion-group', String(getMotionGroup(target)))
-    })
-
-    scheduleFrame(() => {
-      if (!isCurrent(generation, container) || replayGeneration !== runtime.replayGeneration) return
-
-      queryAll(scope, `[data-page-motion-replay="${replayToken}"]`).forEach(target => {
-        void target.getBoundingClientRect()
-        target.classList.remove(itemPendingClass)
-        target.classList.add(itemPrerenderClass)
-        void target.offsetWidth
-      })
-
-      scheduleFrame(() => {
-        if (!isCurrent(generation, container) || replayGeneration !== runtime.replayGeneration) return
-        queryAll(scope, `[data-page-motion-replay="${replayToken}"]`).forEach(target => {
-          target.classList.remove(itemPendingClass, itemPrerenderClass)
-          target.classList.add(itemVisibleClass)
-          target.removeAttribute('data-page-motion-replay')
-        })
-      })
-    })
-
-    return true
-  }
-
-  window.PageMotion = { init, prepare, measure, reveal, replay, cleanup }
+  window.PageMotion = { init, prepare, measure, reveal, cleanup }
   init()
 
   if (!window.pageMotionPjaxBound) {

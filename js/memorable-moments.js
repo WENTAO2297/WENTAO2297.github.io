@@ -58,7 +58,8 @@
   })
   const DETAIL_PREPARE_CONFIG = Object.freeze({
     timeoutMs: 2600,
-    thumbnailLimit: 8
+    thumbnailLimit: 8,
+    slowThumbnailLimit: 2
   })
   const RESTORE_CONFIG = Object.freeze({
     storageKey: 'memorable-moments:return',
@@ -72,6 +73,8 @@
     positionTolerancePx: 8
   })
   const VIEW_STORAGE_KEY = 'memorable-moments:view'
+  const listHistoryKey = '__memorableMomentsListState'
+  const listNavigationStates = new Map()
   const hoverCleanupKey = Symbol('memorableMomentsHoverCleanup')
   const imageCleanupKey = Symbol('memorableMomentsImageCleanup')
 
@@ -114,6 +117,9 @@
     generation: 0,
     /** @type {MomentReturnState|null} */
     restoreState: null,
+    navigationState: null,
+    historyEntryUid: null,
+    pagePath: '',
     restoreGuardTimer: null,
     pendingDetailNavigation: null,
     revealTarget: null,
@@ -132,7 +138,8 @@
   }
 
   const skipPageMotionForRestore = root => {
-    if (!runtime.restoreState || !root?.querySelector('.memorable-moments')) return
+    const section = root?.classList?.contains('memorable-moments') ? root : root?.querySelector('.memorable-moments')
+    if (!runtime.restoreState || !section) return
     window.PageMotion?.cleanup?.()
   }
 
@@ -522,6 +529,64 @@
     return true
   }
 
+  // Ordinary navigation retains the list shape per history entry. Its scroll
+  // stays owned by PJAX; detail returns keep their separate target transaction.
+  const ensureListHistoryEntry = () => {
+    const currentState = window.history.state
+    if (currentState?.uid) return currentState.uid
+    // Pjax 0.2.8 already owns a constructor uid before its first response. Reuse
+    // it so the response preserves our entry key while dropping extra markers.
+    const uid = window.pjax?.lastUid || `memorable-moments-${Date.now()}`
+    try {
+      window.history.replaceState({
+        ...currentState,
+        uid,
+        url: currentState?.url || window.location.href,
+        title: currentState?.title || document.title,
+        scrollPos: currentState?.scrollPos || [window.scrollX, window.scrollY]
+      }, '', window.location.href)
+      window.SitePjaxNavigation?.syncCurrentHistoryEntry?.()
+      return uid
+    } catch {
+      return null
+    }
+  }
+
+  const saveListNavigationState = () => {
+    if (!runtime.root?.isConnected || runtime.historyEntryUid === null) return
+    const state = {
+      uid: runtime.historyEntryUid,
+      path: runtime.pagePath,
+      loadedCount: runtime.cursor,
+      viewMode: runtime.viewMode,
+      savedAt: Date.now()
+    }
+    listNavigationStates.delete(state.uid)
+    listNavigationStates.set(state.uid, state)
+    if (listNavigationStates.size > 64) listNavigationStates.delete(listNavigationStates.keys().next().value)
+    // During popstate the current state is already the destination. Never put
+    // the outgoing list's marker into that other entry.
+    const currentState = window.history.state
+    if (currentState?.uid !== state.uid) return
+    try {
+      window.history.replaceState({ ...currentState, [listHistoryKey]: state }, '', window.location.href)
+    } catch {}
+  }
+
+  const readListNavigationState = items => {
+    const currentState = window.history.state
+    const state = listNavigationStates.get(currentState?.uid) || currentState?.[listHistoryKey]
+    if (!state || state.uid !== currentState?.uid || state.path !== window.location.pathname
+      || !Number.isFinite(state.savedAt) || Date.now() - state.savedAt > restoreMaxAge) return null
+    const loadedCount = Number(state.loadedCount)
+    if (!Number.isFinite(loadedCount)) return null
+    return {
+      ...state,
+      loadedCount: Math.min(items.length, Math.max(initialCount, Math.floor(loadedCount))),
+      viewMode: normalizeViewMode(state.viewMode)
+    }
+  }
+
   const captureMomentNavigation = (anchor, article = anchor?.closest('.moment-item[data-moment-slug]')) => {
     const root = article?.closest(rootSelector)
     const slug = article?.dataset.momentSlug || anchor?.dataset.momentSlug
@@ -546,7 +611,10 @@
   const getMomentBySlug = slug => runtime.items.find((item, index) => getMomentSlug(item, index) === slug)
 
   const prepareMomentThumbnails = slug => {
-    const urls = Array.from(new Set((getMomentBySlug(slug)?.photos || []).filter(Boolean))).slice(0, detailPrepareThumbnailLimit)
+    const connection = navigator.connection || navigator.mozConnection || navigator.webkitConnection
+    const slowConnection = connection?.saveData || /^(?:slow-2g|2g|3g)$/.test(connection?.effectiveType || '')
+    const limit = slowConnection ? DETAIL_PREPARE_CONFIG.slowThumbnailLimit : detailPrepareThumbnailLimit
+    const urls = Array.from(new Set((getMomentBySlug(slug)?.photos || []).filter(Boolean))).slice(0, limit)
     if (!urls.length || typeof window.SitePrefetch?.preloadAssets !== 'function') return Promise.resolve([])
     return window.SitePrefetch.preloadAssets(urls, { priority: -1 })
   }
@@ -789,6 +857,10 @@
 
     clearRevealState(root)
     clearHeroEntrance()
+    root?.querySelectorAll('.moment-card').forEach(card => {
+      card[hoverCleanupKey]?.()
+      card[hoverCleanupKey] = null
+    })
     getViewContent(root)?.removeAttribute('data-view-transition')
     clearViewBootClass()
     clearViewSwitchBootState()
@@ -819,6 +891,9 @@
     runtime.motionHandler = null
     runtime.reduced = false
     runtime.restoreState = null
+    runtime.navigationState = null
+    runtime.historyEntryUid = null
+    runtime.pagePath = ''
     runtime.restoreGuardTimer = null
     runtime.pendingDetailNavigation = null
     runtime.revealTarget = null
@@ -1452,6 +1527,50 @@
   }
 
   // Initialization and PJAX/BFCache lifecycle.
+  // PJAX inserts page CSS and replays scripts independently. Prepare once, but
+  // measure rows and start entrances only after CSS and the persistent shell agree.
+  const waitForEntranceReady = (root, generation) => {
+    const lifecycle = runtime.pageRuntime
+    const isCurrent = () => runtime.generation === generation && runtime.root === root && root.isConnected
+    const stylesheet = root.closest('#content-inner')?.querySelector('link[href*="/css/pages/memorable-moments.css"]')
+    const stylesReady = stylesheet && window.SitePageRuntime?.waitForStylesheet
+      ? window.SitePageRuntime.waitForStylesheet(stylesheet, {
+          timeoutMs: 900,
+          onCleanup: cancel => lifecycle.addCleanup(cancel)
+        }).then(() => !lifecycle.isDestroyed() && isCurrent())
+      : Promise.resolve(true)
+    const shellReady = new Promise(resolve => {
+      let settled = false
+      let observer
+      const finish = ready => {
+        if (settled) return
+        settled = true
+        observer?.disconnect()
+        resolve(ready)
+      }
+      const check = () => {
+        if (!isCurrent()) return finish(false)
+        const classes = document.documentElement.classList
+        if (!classes.contains('pjax-content-preparing') && !classes.contains('pjax-content-leaving')) finish(true)
+      }
+      observer = lifecycle.addObserver(new MutationObserver(check))
+      observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] })
+      lifecycle.addCleanup(() => finish(false))
+      check()
+    })
+    return Promise.all([stylesReady, shellReady]).then(results => results.every(Boolean) && isCurrent())
+  }
+
+  const readyViewSwitch = root => {
+    // Commit the saved selection with transitions disabled before enabling interaction.
+    const viewSwitch = root.querySelector('.memorable-moments__view-switch')
+    if (viewSwitch) {
+      void getComputedStyle(viewSwitch.querySelector('.memorable-moments__view-indicator')).transform
+      viewSwitch.querySelectorAll('[data-view-mode]').forEach(button => void getComputedStyle(button).transform)
+    }
+    document.documentElement.classList.add('is-memorable-moments-switch-ready')
+  }
+
   /** @returns {MomentRecord[]} Parsed page data, or an empty list on malformed input. */
   const readItems = root => {
     const payload = root.querySelector('#memorable-moments-data')?.textContent || '[]'
@@ -1478,22 +1597,28 @@
 
     cleanup({ preserveHeroBootState: true })
     const lifecycle = window.SitePageRuntime?.create?.({ name: 'memorable-moments' })
-    if (!lifecycle) return false
+    if (!lifecycle) {
+      clearHeroBootClass()
+      clearViewBootClass()
+      return false
+    }
     runtime.pageRuntime = lifecycle
     runtime.root = root
     runtime.items = readItems(root)
     runtime.cursor = Math.min(initialCount, runtime.items.length)
+    runtime.historyEntryUid = ensureListHistoryEntry()
+    runtime.pagePath = window.location.pathname
     runtime.restoreState = readRestoreRequest(runtime.items)
-    const initialViewMode = runtime.restoreState?.viewMode || readStoredViewMode()
+    runtime.navigationState = runtime.restoreState ? null : readListNavigationState(runtime.items)
+    const initialViewMode = runtime.restoreState?.viewMode || runtime.navigationState?.viewMode || readStoredViewMode()
     applyViewMode(root, initialViewMode, { persist: true })
-    document.documentElement.classList.add('is-memorable-moments-switch-ready')
     clearViewBootClass()
     setRestoreClass(Boolean(runtime.restoreState))
     skipPageMotionForRestore(root)
     if (runtime.restoreState && getHashSlug()) clearRestoreHash()
     if (runtime.restoreState) rememberHistoryRestoreMarker(runtime.restoreState)
     root.dataset.momentsInitialized = 'true'
-    root.dataset.momentsState = runtime.restoreState ? 'restoring' : 'idle'
+    root.dataset.momentsState = runtime.restoreState ? 'restoring' : 'booting'
     bindHover(root)
     bindImageFallback(root)
 
@@ -1501,7 +1626,11 @@
       appendAllGridItems(root, { showImmediately: false })
     } else if (runtime.restoreState) {
       appendItemsTo(runtime.restoreState.loadedCount, { showImmediately: false })
+    } else if (runtime.navigationState) {
+      // Insert synchronously, before PJAX's first scroll-restoration frame.
+      appendItemsTo(runtime.navigationState.loadedCount)
     }
+    if (runtime.navigationState) root.querySelectorAll('.moment-item').forEach(showCardImmediately)
 
     runtime.motionQuery = typeof window.matchMedia === 'function'
       ? window.matchMedia('(prefers-reduced-motion: reduce)')
@@ -1520,48 +1649,56 @@
     runtime.pageRuntime?.addListener(runtime.motionQuery, 'change', runtime.motionHandler)
 
     const generation = runtime.generation
-    const heroTargets = runtime.restoreState || runtime.reduced ? [] : prepareHeroEntrance(root)
-    if (!runtime.restoreState) clearHeroBootClass()
-    if (runtime.restoreState) armRestoreGuard(root, runtime.restoreState, generation)
-    scheduleFrame(() => {
-      if (runtime.generation !== generation || runtime.root !== root || !root.isConnected) return
-      try {
-        const restoreState = runtime.restoreState
-        if (restoreState) {
-          root.dataset.momentsState = 'ready'
-        } else if (runtime.viewMode === VIEW_MODE.GRID) {
-          root.dataset.momentsState = 'ready'
-          if (runtime.reduced) {
+    waitForEntranceReady(root, generation).then(ready => {
+      if (!ready) return
+      readyViewSwitch(root)
+      const heroTargets = runtime.restoreState || runtime.navigationState || runtime.reduced ? [] : prepareHeroEntrance(root)
+      root.dataset.momentsState = runtime.restoreState ? 'restoring' : 'idle'
+      if (!runtime.restoreState) clearHeroBootClass()
+      if (runtime.restoreState) armRestoreGuard(root, runtime.restoreState, generation)
+      scheduleFrame(() => {
+        if (runtime.generation !== generation || runtime.root !== root || !root.isConnected) return
+        try {
+          const restoreState = runtime.restoreState
+          if (restoreState) {
+            root.dataset.momentsState = 'ready'
+          } else if (runtime.navigationState) {
+            root.dataset.momentsState = 'ready'
             root.querySelectorAll('.moment-item').forEach(showCardImmediately)
+          } else if (runtime.viewMode === VIEW_MODE.GRID) {
+            root.dataset.momentsState = 'ready'
+            if (runtime.reduced) {
+              root.querySelectorAll('.moment-item').forEach(showCardImmediately)
+            } else {
+              const gridPlan = getGridRevealPlan(root)
+              scheduleFrame(() => {
+                playHeroEntrance(heroTargets, generation)
+                playGridRowReveal(gridPlan, generation)
+              })
+            }
           } else {
-            const gridPlan = getGridRevealPlan(root)
-            scheduleFrame(() => {
-              playHeroEntrance(heroTargets, generation)
-              playGridRowReveal(gridPlan, generation)
-            })
+            animateInitialTimeline(root, runtime.reduced)
+            if (!runtime.reduced) playHeroEntrance(heroTargets, generation)
+            observeCards(root)
           }
-        } else {
-          animateInitialTimeline(root, runtime.reduced)
-          if (!runtime.reduced) playHeroEntrance(heroTargets, generation)
-          observeCards(root)
+          if (runtime.viewMode === VIEW_MODE.TIMELINE) setupLoading(root)
+          else cancelTimelineLoading(root)
+          if (restoreState) restoreTimelinePosition(root, restoreState, generation)
+        } catch (error) {
+          if (runtime.restoreState) {
+            failTimelineRestore(root, runtime.restoreState, generation, 'timeline initialization failed', {
+              message: error instanceof Error ? error.message : String(error)
+            })
+          } else {
+            root.dataset.momentsState = 'ready'
+            root.querySelectorAll('.moment-item').forEach(showCardImmediately)
+            clearHeroEntrance()
+            clearHeroBootClass()
+            setRestoreClass(false)
+            clearRevealState(root)
+          }
         }
-        if (runtime.viewMode === VIEW_MODE.TIMELINE) setupLoading(root)
-        else cancelTimelineLoading(root)
-        if (restoreState) restoreTimelinePosition(root, restoreState, generation)
-      } catch (error) {
-        if (runtime.restoreState) {
-          failTimelineRestore(root, runtime.restoreState, generation, 'timeline initialization failed', {
-            message: error instanceof Error ? error.message : String(error)
-          })
-        } else {
-          root.dataset.momentsState = 'ready'
-          root.querySelectorAll('.moment-item').forEach(showCardImmediately)
-          clearHeroEntrance()
-          clearHeroBootClass()
-          setRestoreClass(false)
-          clearRevealState(root)
-        }
-      }
+      })
     })
     return true
   }
@@ -1581,7 +1718,7 @@
       }
       const link = event.target?.closest?.('a.moment-card[href][data-moment-slug]')
       const root = link?.closest(rootSelector)
-      if (!link || !root?.isConnected) return
+      if (!link || !root?.isConnected || runtime.root !== root) return
       const article = link.closest('.moment-item[data-moment-slug]')
       event.preventDefault()
       startDetailNavigation(link, article)
@@ -1592,7 +1729,10 @@
 
   if (!window.memorableMomentsPjaxBound) {
     window.memorableMomentsPjaxBound = true
-    document.addEventListener('pjax:send', () => cleanup({ preserveVisualState: true }))
+    document.addEventListener('pjax:send', () => {
+      saveListNavigationState()
+      cleanup({ preserveVisualState: true })
+    })
     document.addEventListener('pjax:complete', initializeMemorableMomentsPage)
     document.addEventListener('pjax:error', () => {
       cleanup()
@@ -1602,5 +1742,6 @@
       if (event.persisted) cleanup()
       initializeMemorableMomentsPage()
     })
+    window.addEventListener('pagehide', saveListNavigationState)
   }
 })()

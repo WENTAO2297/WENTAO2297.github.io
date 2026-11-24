@@ -4,7 +4,6 @@
   if (window.GlassCardLifecycle) return
 
   const selectors = [
-    '.home-dashboard .dashboard-search-shell',
     '.home-dashboard .dashboard-card',
     '#recent-posts .recent-post-item',
     '#aside-content .card-widget'
@@ -16,15 +15,13 @@
     const cards = new Set()
     selectors.forEach(selector => container.querySelectorAll(selector).forEach(card => cards.add(card)))
 
-    const primaryContent = container.firstElementChild
+    const primaryContent = container.querySelector(':scope > #post, :scope > #page') || container.firstElementChild
     if (primaryContent?.tagName === 'DIV' && !primaryContent.classList.contains('nc')) {
       cards.add(primaryContent)
     }
 
     return Array.from(cards)
   }
-
-  const prepare = container => getCards(container)
 
   const forceComposite = (container) => {
     const cards = getCards(container)
@@ -38,7 +35,5 @@
     return cards
   }
 
-  const ready = container => getCards(container)
-
-  window.GlassCardLifecycle = { getCards, prepare, forceComposite, ready }
+  window.GlassCardLifecycle = Object.freeze({ forceComposite })
 })()

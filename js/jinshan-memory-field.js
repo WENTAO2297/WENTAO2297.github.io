@@ -103,7 +103,9 @@
     const animation = trackAnimation(card.animate(keyframes, { duration, easing: cardEasing, fill: 'both' }))
     try {
       await animation.finished
-    } catch {}
+    } catch {
+      return false
+    }
     return isLive(generation)
   }
 
@@ -181,6 +183,7 @@
 
   const cancelAnimations = () => runtime.lifecycle?.forEachAnimation(animation => {
     try { animation.cancel() } catch {}
+    runtime.lifecycle?.removeAnimation(animation)
   })
 
   const pauseAnimations = () => runtime.lifecycle?.forEachAnimation(animation => {
@@ -691,32 +694,37 @@
     }
     runtime.reservedPhotos.add(next)
     const oldCard = current.card
-    const prepared = await preparePhotoForSlot(slot, next, generation)
-    if (!prepared || !isLive(generation) || isPaused() || !slotIsAvailable(slot)) {
-      runtime.reservedPlacements.delete(slot)
+    try {
+      const prepared = await preparePhotoForSlot(slot, next, generation)
+      if (!prepared || !isLive(generation) || isPaused() || !slotIsAvailable(slot)) {
+        runtime.reservedPlacements.delete(slot)
+        requeuePhoto(next)
+        if (isLive(generation) && !runtime.failedPhotos.has(next)) scheduleSlotTimer(slot, () => replaceSlot(slot), failedPhotoRetryDelayMs)
+        return
+      }
+      runtime.lastDepartureCenter = current.placement ? {
+        x: current.placement.centerX / current.placement.stageWidth,
+        y: current.placement.centerY / current.placement.stageHeight
+      } : null
+      const faded = await animateCard(oldCard, 'out', `${current.placement?.rotation?.toFixed(2) || 0}deg`, generation)
+      if (!faded || !isLive(generation) || isPaused() || !slotIsAvailable(slot)) {
+        runtime.reservedPlacements.delete(slot)
+        clearSlot(slot, !slotIsAvailable(slot))
+        requeuePhoto(next)
+        if (isLive(generation) && !isPaused() && slotIsAvailable(slot)) {
+          scheduleSlotTimer(slot, () => fillSlot(slot, generation), failedPhotoRetryDelayMs)
+        }
+        return
+      }
+      runtime.activeSlots.delete(slot)
+      runtime.previousPhoto = current.photo
+      const shown = await showPhotoInSlot(slot, next, generation, prepared)
+      if (!shown && isLive(generation) && !isPaused() && slotIsAvailable(slot)) {
+        requeuePhoto(next)
+        scheduleSlotTimer(slot, () => fillSlot(slot, generation), failedPhotoRetryDelayMs)
+      }
+    } finally {
       runtime.reservedPhotos.delete(next)
-      requeuePhoto(next)
-      if (isLive(generation) && !runtime.failedPhotos.has(next)) scheduleSlotTimer(slot, () => replaceSlot(slot), failedPhotoRetryDelayMs)
-      return
-    }
-    runtime.lastDepartureCenter = current.placement ? {
-      x: current.placement.centerX / current.placement.stageWidth,
-      y: current.placement.centerY / current.placement.stageHeight
-    } : null
-    const faded = await animateCard(oldCard, 'out', `${current.placement?.rotation?.toFixed(2) || 0}deg`, generation)
-    if (!faded || !isLive(generation) || isPaused() || !slotIsAvailable(slot)) {
-      runtime.reservedPlacements.delete(slot)
-      runtime.reservedPhotos.delete(next)
-      requeuePhoto(next)
-      return
-    }
-    runtime.activeSlots.delete(slot)
-    runtime.previousPhoto = current.photo
-    const shown = await showPhotoInSlot(slot, next, generation, prepared)
-    runtime.reservedPhotos.delete(next)
-    if (!shown && isLive(generation) && !isPaused() && slotIsAvailable(slot)) {
-      requeuePhoto(next)
-      scheduleSlotTimer(slot, () => fillSlot(slot, generation), failedPhotoRetryDelayMs)
     }
   }
 
@@ -906,6 +914,10 @@
       runtime.pointerStartX = null
       if (Math.abs(delta) < lightboxSwipeThresholdPx) return
       stepLightbox(delta > 0 ? -1 : 1)
+    })
+    bind(content, 'pointercancel', () => { runtime.pointerStartX = null })
+    bind(image, 'error', () => {
+      if (!shell.hidden) counter.textContent = `${runtime.lightboxIndex + 1} / ${runtime.lightboxPhotos.length}（加载失败）`
     })
     bind(document, 'keydown', event => {
       if (shell.hidden) return

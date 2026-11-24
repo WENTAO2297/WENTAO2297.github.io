@@ -24,6 +24,7 @@
   let indicatorVisible = false
   let scrollFrame = 0
   let spotlightFrame = 0
+  let latestSpotlightPoint = null
   let lastScrollTop = 0
   let scrollTravel = 0
   let resizeFrame = 0
@@ -47,6 +48,51 @@
     nav.querySelectorAll('[data-capsule-accent]').forEach(swatch => {
       swatch.setAttribute('aria-pressed', String(swatch.dataset.capsuleAccent === name))
     })
+  }
+
+  const normalizeMaterial = value => value === 'transparent' ? 'transparent' : 'frosted'
+  let materialFinishTimer = null
+  const materialAnimationSupported = typeof CSS.registerProperty === 'function'
+  const finishMaterialTransition = () => {
+    window.clearTimeout(materialFinishTimer)
+    materialFinishTimer = null
+    root.classList.remove('site-material-transitioning')
+  }
+  root.addEventListener('transitionend', event => {
+    if (event.target === root && event.propertyName === '--site-material-progress') finishMaterialTransition()
+  })
+  const syncMaterial = () => {
+    const material = normalizeMaterial(root.dataset.siteMaterial)
+    root.dataset.siteMaterial = material
+    nav.querySelectorAll('[data-capsule-material]').forEach(button => {
+      button.setAttribute('aria-pressed', String(material === 'transparent'))
+      const stateEl = button.querySelector('[data-capsule-material-state]')
+      if (stateEl) stateEl.textContent = material === 'transparent' ? '透明' : '磨砂'
+    })
+  }
+  const setMaterial = (value, persist = true) => {
+    const material = normalizeMaterial(value)
+    if (material !== normalizeMaterial(root.dataset.siteMaterial)) {
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !materialAnimationSupported) {
+        finishMaterialTransition()
+        root.dataset.siteMaterial = material
+      } else {
+        window.clearTimeout(materialFinishTimer)
+        root.classList.add('site-material-transitioning')
+        // Every native backdrop follows this inherited clock. Reading its
+        // current value also preserves continuity when a click reverses it.
+        const style = getComputedStyle(root)
+        style.getPropertyValue('--site-material-progress')
+        const duration = parseFloat(style.getPropertyValue('--site-material-duration')) || 350
+        root.dataset.siteMaterial = material
+        // Covers a suppressed transitionend, page restore or hidden tab.
+        materialFinishTimer = window.setTimeout(finishMaterialTransition, duration + 80)
+      }
+    }
+    syncMaterial()
+    if (persist) {
+      try { localStorage.setItem('site-material', material) } catch {}
+    }
   }
 
   const placeIndicator = target => {
@@ -111,8 +157,8 @@
     if (window.innerWidth <= 768 && nav.classList.contains('capsule-search-open')) return
     const brand = nav.querySelector('#blog-info')
     const tools = nav.querySelector('.capsule-tools')
-    const brandWidth = Math.max(0, ...[...brand.children].map(item => item.offsetWidth))
-    const toolWidth = tools.offsetWidth
+    const brandWidth = brand ? Math.max(0, ...[...brand.children].map(item => item.offsetWidth)) : 0
+    const toolWidth = tools?.offsetWidth || 0
     const menuWidth = menuSurface?.offsetWidth || 0
     const narrow = window.innerWidth <= 1240
     const width = narrow
@@ -135,7 +181,7 @@
     const pinned = nav.classList.contains('capsule-search-open')
       || nav.classList.contains('capsule-profile-open')
       || Boolean(nav.querySelector('[data-nav-surface-state="closing"]'))
-      || Boolean(menuSurface.querySelector('.menus_item.is-open'))
+      || Boolean(menuSurface?.querySelector('.menus_item.is-open'))
       || Boolean(nav.querySelector(':focus-visible'))
       || nav.querySelector('[data-capsule-palette]')?.getAttribute('aria-expanded') === 'true'
 
@@ -209,17 +255,18 @@
   }
 
   const queueSpotlightUpdate = event => {
-    const { clientX, clientY } = event
+    latestSpotlightPoint = { clientX: event.clientX, clientY: event.clientY }
     if (spotlightFrame) return
     spotlightFrame = requestAnimationFrame(() => {
       spotlightFrame = 0
-      updateSpotlight({ clientX, clientY })
+      if (latestSpotlightPoint) updateSpotlight(latestSpotlightPoint)
     })
   }
 
   const clearSpotlight = () => {
     if (spotlightFrame) cancelAnimationFrame(spotlightFrame)
     spotlightFrame = 0
+    latestSpotlightPoint = null
     nav.classList.remove('capsule-spotlight')
   }
 
@@ -235,6 +282,7 @@
     const available = Boolean(player())
     const music = nav.querySelector('[data-capsule-music]')
     const play = nav.querySelector('[data-capsule-play]')
+    if (!music || !play) return
     music.hidden = !available
     play.hidden = !available
     if (available) {
@@ -245,27 +293,37 @@
     }
   }
 
+  const syncThemeButton = () => {
+    const theme = nav.querySelector('[data-capsule-theme]')
+    if (!theme) return
+    const dark = root.dataset.theme === 'dark'
+    theme.innerHTML = `<i class="fas ${dark ? 'fa-sun' : 'fa-moon'} capsule-theme-icon" aria-hidden="true"></i>`
+    theme.title = dark ? '切换到浅色模式' : '切换到深色模式'
+    theme.setAttribute('aria-label', theme.title)
+  }
+
   const closePalette = () => {
     const toggle = nav.querySelector('[data-capsule-palette]')
     const options = nav.querySelector('#capsule-palette-options')
-    window.SiteNavSurfaceMotion.setOpen(options, false)
-    toggle.setAttribute('aria-expanded', 'false')
+    window.SiteNavSurfaceMotion?.setOpen?.(options, false)
+    toggle?.setAttribute('aria-expanded', 'false')
   }
 
   const closeSearch = (restoreFocus = false) => {
     const shell = nav.querySelector('#capsule-search-panel')
     if (!shell) return
     nav.classList.remove('capsule-search-open')
-    nav.querySelector('[data-capsule-search]').setAttribute('aria-expanded', 'false')
+    const trigger = nav.querySelector('[data-capsule-search]')
+    trigger?.setAttribute('aria-expanded', 'false')
     window.closeHomeDashboardSearchResults?.()
-    if (restoreFocus) nav.querySelector('[data-capsule-search]').focus({ preventScroll: true })
+    if (restoreFocus) trigger?.focus({ preventScroll: true })
     queueResize()
   }
 
   const setGroupOpen = (item, open) => {
     clearTimeout(groupCloseTimers.get(item))
     groupCloseTimers.delete(item)
-    window.SiteNavSurfaceMotion.setOpen(item.querySelector(':scope > .menus_item_child'), open)
+    window.SiteNavSurfaceMotion?.setOpen?.(item.querySelector(':scope > .menus_item_child'), open)
     item.classList.toggle('is-open', open)
     const trigger = item.querySelector(':scope > .group')
     trigger?.classList.toggle('hide', !open)
@@ -273,7 +331,7 @@
     if (open) alignDropdownPanels()
   }
   const closeGroups = except => {
-    menuSurface.querySelectorAll('.menus_item').forEach(item => {
+    menuSurface?.querySelectorAll('.menus_item').forEach(item => {
       if (item !== except) setGroupOpen(item, false)
     })
   }
@@ -285,6 +343,8 @@
     lastScrollTop = getScrollTop()
     hideIndicator()
     syncPlayer()
+    syncThemeButton()
+    syncMaterial()
     updateMorphedWidth()
     alignDropdownPanels()
     nav.classList.remove('capsule-scroll-hidden')
@@ -328,8 +388,9 @@
   // Follow the capsule's actual animated height, rather than a trigger's fixed gap.
   const navGeometryObserver = new ResizeObserver(alignDropdownPanels)
   navGeometryObserver.observe(nav)
-  contentObserver.observe(menuSurface)
-  contentObserver.observe(nav.querySelector('.capsule-tools'))
+  if (menuSurface) contentObserver.observe(menuSurface)
+  const capsuleTools = nav.querySelector('.capsule-tools')
+  if (capsuleTools) contentObserver.observe(capsuleTools)
   nav.querySelectorAll('#blog-info > a').forEach(item => contentObserver.observe(item))
   document.fonts?.ready.then(queueResize)
   nav.addEventListener('transitionend', event => {
@@ -339,7 +400,7 @@
   nav.querySelector('#capsule-search-input')?.addEventListener('focus', () => {
     nav.classList.add('capsule-search-open')
     nav.classList.remove('capsule-scroll-hidden')
-    nav.querySelector('[data-capsule-search]').setAttribute('aria-expanded', 'true')
+    nav.querySelector('[data-capsule-search]')?.setAttribute('aria-expanded', 'true')
     closePalette()
     closeGroups()
   })
@@ -349,7 +410,7 @@
   nav.querySelector('#capsule-search-results')?.addEventListener('focusout', () => requestAnimationFrame(() => {
     if (!isWithinSearch(document.activeElement)) closeSearch()
   }))
-  menuSurface.querySelectorAll('.menus_item:has(> .group)').forEach(item => {
+  menuSurface?.querySelectorAll('.menus_item:has(> .group)').forEach(item => {
     item.addEventListener('pointerenter', event => {
       if (event.pointerType === 'touch') return
       closeSearch()
@@ -366,7 +427,7 @@
       if (!item.contains(document.activeElement)) setGroupOpen(item, false)
     }))
   })
-  menuSurface.addEventListener('keydown', event => {
+  menuSurface?.addEventListener('keydown', event => {
     const group = event.target.closest('.group')
     if (!group || !['Enter', ' ', 'ArrowDown'].includes(event.key)) return
     event.preventDefault()
@@ -412,12 +473,7 @@
     const theme = event.target.closest('[data-capsule-theme]')
     if (theme) {
       document.getElementById('darkmode')?.click()
-      requestAnimationFrame(() => {
-        const dark = root.dataset.theme === 'dark'
-        theme.innerHTML = `<i class="fas ${dark ? 'fa-sun' : 'fa-moon'} capsule-theme-icon" aria-hidden="true"></i>`
-        theme.title = dark ? '切换到浅色模式' : '切换到深色模式'
-        theme.setAttribute('aria-label', theme.title)
-      })
+      requestAnimationFrame(syncThemeButton)
       return
     }
 
@@ -426,7 +482,7 @@
       closeSearch()
       const options = nav.querySelector('#capsule-palette-options')
       const open = palette.getAttribute('aria-expanded') !== 'true'
-      window.SiteNavSurfaceMotion.setOpen(options, open)
+      window.SiteNavSurfaceMotion?.setOpen?.(options, open)
       palette.setAttribute('aria-expanded', String(open))
       if (open) alignDropdownPanels()
       return
@@ -436,7 +492,13 @@
     if (swatch) {
       setAccent(swatch.dataset.capsuleAccent)
       closePalette()
-      nav.querySelector('[data-capsule-palette]').focus()
+      nav.querySelector('[data-capsule-palette]')?.focus()
+      return
+    }
+
+    const material = event.target.closest('[data-capsule-material]')
+    if (material) {
+      setMaterial(root.dataset.siteMaterial === 'transparent' ? 'frosted' : 'transparent')
       return
     }
 
@@ -467,12 +529,26 @@
   })
   document.addEventListener('keydown', event => {
     if (event.key !== 'Escape') return
+    const palette = nav.querySelector('[data-capsule-palette]')
+    const paletteWasOpen = palette?.getAttribute('aria-expanded') === 'true'
     closePalette()
+    if (paletteWasOpen) {
+      event.preventDefault()
+      palette?.focus({ preventScroll: true })
+    }
     if (nav.classList.contains('capsule-search-open')) closeSearch(true)
-    const openGroup = menuSurface.querySelector('.menus_item.is-open')
+    const openGroup = menuSurface?.querySelector('.menus_item.is-open')
     if (openGroup) { closeGroups(); openGroup.querySelector('.group')?.focus() }
   })
+  document.addEventListener('site:nav-surface-open', event => {
+    if (event.detail?.source !== 'profile') return
+    closePalette()
+    closeSearch()
+    closeGroups()
+  })
+  new MutationObserver(syncThemeButton).observe(root, { attributes: true, attributeFilter: ['data-theme'] })
   document.addEventListener('pjax:send', () => {
+    finishMaterialTransition()
     closeSearch()
     closePalette()
     closeGroups()
@@ -480,14 +556,14 @@
     clearSpotlight()
   })
   document.addEventListener('pjax:complete', refresh)
-  document.addEventListener('pjax:complete', () => {
-    const theme = nav.querySelector('[data-capsule-theme]')
-    const dark = root.dataset.theme === 'dark'
-    theme.innerHTML = `<i class="fas ${dark ? 'fa-sun' : 'fa-moon'} capsule-theme-icon" aria-hidden="true"></i>`
-    theme.title = dark ? '切换到浅色模式' : '切换到深色模式'
-    theme.setAttribute('aria-label', theme.title)
-  })
   window.addEventListener('pageshow', refresh)
+  window.addEventListener('pagehide', finishMaterialTransition)
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) finishMaterialTransition()
+  })
+  window.addEventListener('storage', event => {
+    if (event.key === 'site-material' || event.key === null) setMaterial(event.newValue, false)
+  })
   window.addEventListener('aplayer:loaded', syncPlayer)
   window.SiteNavCapsule = Object.freeze({ refresh })
 })()

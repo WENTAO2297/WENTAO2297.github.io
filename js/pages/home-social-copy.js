@@ -54,7 +54,8 @@
   }
 
   const showFeedback = message => {
-    if (window.GLOBAL_CONFIG?.Snackbar && typeof btf !== 'undefined' && typeof btf.snackbarShow === 'function') {
+    const config = typeof GLOBAL_CONFIG !== 'undefined' ? GLOBAL_CONFIG : window.GLOBAL_CONFIG
+    if (config?.Snackbar && typeof btf !== 'undefined' && typeof btf.snackbarShow === 'function') {
       btf.snackbarShow(message, false, toastDuration)
       return
     }

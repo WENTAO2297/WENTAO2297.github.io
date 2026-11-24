@@ -2,10 +2,10 @@
 body.site-video-body {
     --capsule-max-width: 1200px;
     --capsule-expanded-width: min(var(--capsule-max-width), calc(100vw - 80px));
-    --capsule-surface-bg: rgba(49, 44, 57, .78);
-    --capsule-surface-border: 1px solid transparent;
-    --capsule-surface-shadow: 0 14px 36px rgba(12, 8, 23, .2);
-    --capsule-surface-filter: blur(20px) saturate(1.15);
+    --capsule-surface-bg: var(--site-glass-bg);
+    --capsule-surface-border: var(--site-glass-border);
+    --capsule-surface-shadow: var(--site-glass-shadow);
+    --capsule-surface-filter: var(--site-glass-filter);
 }
 
 @media (max-width: 1100px) {
@@ -16,11 +16,11 @@ body.site-video-body {
 }
 
 body.site-video-body #page-header {
-    z-index: 20;
+    z-index: 110;
 }
 
 body.site-video-body #page-header #nav {
-    --capsule-accent: #f3b6df;
+    --capsule-accent: var(--accent-color);
     position: fixed;
     inset: 0 0 auto;
     top: 0 !important;
@@ -39,10 +39,10 @@ body.site-video-body #page-header #nav {
     overflow: visible;
     border: var(--capsule-surface-border) !important;
     border-radius: 999px;
-    background: var(--capsule-surface-bg) !important;
+    background: transparent !important;
     box-shadow: var(--capsule-surface-shadow) !important;
-    -webkit-backdrop-filter: var(--capsule-surface-filter) !important;
-    backdrop-filter: var(--capsule-surface-filter) !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
     isolation: isolate;
     opacity: 0;
     --capsule-transition: width .45s cubic-bezier(.16, 1, .3, 1), height .45s cubic-bezier(.16, 1, .3, 1), padding .45s cubic-bezier(.16, 1, .3, 1), gap .45s cubic-bezier(.16, 1, .3, 1), margin-inline .45s cubic-bezier(.16, 1, .3, 1), opacity .24s ease, transform .42s cubic-bezier(.22, 1, .36, 1), background-color .28s ease, box-shadow .28s ease, border-color .28s ease;
@@ -50,6 +50,19 @@ body.site-video-body #page-header #nav {
 }
 
 body.site-video-body #page-header #nav.show { opacity: 1; }
+/* A filtered ancestor clips dropdown backdrop sampling to the navigation bar.
+   Keep its glass in a sibling paint layer so popovers can blur the page too. */
+body.site-video-body #page-header #nav::before {
+    position: absolute;
+    z-index: 0;
+    inset: 0;
+    border-radius: inherit;
+    background: var(--capsule-surface-bg);
+    -webkit-backdrop-filter: var(--capsule-surface-filter);
+    backdrop-filter: var(--capsule-surface-filter);
+    pointer-events: none;
+    content: '';
+}
 /* The persistent shell disables theme reveals, but capsule transitions still need to run. */
 html.app-shell-persistent body.site-video-body #page-header #nav.show {
     transition: var(--capsule-transition) !important;
@@ -92,7 +105,7 @@ body.site-video-body #page-header #nav.capsule-morphed {
     gap: 14px;
     padding-inline: 18px;
     max-width: min(var(--capsule-expanded-width, var(--capsule-max-width)), calc(100vw - 24px));
-    background: rgba(43, 39, 51, .9) !important;
+    background: transparent !important;
     border-color: transparent !important;
     box-shadow: 0 10px 28px rgba(12, 8, 23, .28) !important;
 }
@@ -122,7 +135,7 @@ body.site-video-body #page-header #nav #blog-info > a:hover {
 
 body.site-video-body #page-header #nav #blog-info .site-name {
     overflow: hidden;
-    color: #35d8e4 !important;
+    color: rgba(255, 255, 255, 0.95) !important;
     font-size: clamp(14px, 1.2vw, 18px);
     text-overflow: ellipsis;
 }
@@ -219,9 +232,9 @@ body.site-video-body #page-header #nav .capsule-menu-surface .menus_item_child {
 
     border: 1px solid transparent;
     border-radius: 16px;
-    background: rgba(42, 37, 51, .96);
-    -webkit-backdrop-filter: blur(18px);
-    backdrop-filter: blur(18px);
+    background: var(--capsule-surface-bg);
+    -webkit-backdrop-filter: var(--site-material-filter-18);
+    backdrop-filter: var(--site-material-filter-18);
 }
 
 /* Cover the gap so a pointer can move from a trigger into its dropdown. */
@@ -262,6 +275,10 @@ body.site-video-body #page-header #nav #toggle-menu {
     border-radius: 999px;
     background: transparent;
     color: rgba(255, 255, 255, .92) !important;
+}
+body.site-video-body #page-header #nav #toggle-menu:hover,
+body.site-video-body #page-header #nav #toggle-menu:focus-visible {
+    color: #fff !important;
 }
 
 body.site-video-body #page-header #nav.hide-menu #toggle-menu { display: inline-flex !important; align-items: center; justify-content: center; }
@@ -317,18 +334,75 @@ body.site-video-body #page-header #nav .capsule-palette__options {
     right: 0;
     z-index: 4;
     display: flex;
-    gap: 9px;
+    flex-direction: column;
+    gap: 10px;
+    box-sizing: border-box;
+    width: 164px;
+    max-width: calc(100vw - 32px);
     padding: 11px 13px;
     border: 1px solid transparent;
-    border-radius: 999px;
-    background: rgba(44, 39, 53, .94);
+    border-radius: 18px;
+    background: var(--capsule-surface-bg);
     box-shadow: 0 10px 28px rgba(11, 8, 20, .2);
-    -webkit-backdrop-filter: blur(16px);
-    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: var(--site-material-filter-16);
+    backdrop-filter: var(--site-material-filter-16);
     transform-origin: top right;
 }
 
 body.site-video-body #page-header #nav .capsule-palette__options[hidden] { display: none; }
+
+body.site-video-body #page-header #nav .capsule-palette__swatches { display: flex; justify-content: center; gap: 9px; }
+body.site-video-body #page-header #nav .capsule-material {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 36px;
+    padding: 6px 10px;
+    border: 1px solid var(--site-border-subtle);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .05);
+    color: rgba(255, 255, 255, .9);
+    font: inherit;
+    font-size: 13px;
+    line-height: 1.4;
+    cursor: pointer;
+}
+body.site-video-body #page-header #nav .capsule-material:hover { background: rgba(255, 255, 255, .1); }
+body.site-video-body #page-header #nav .capsule-material__state {
+    position: relative;
+    padding-left: 34px;
+    color: var(--capsule-accent);
+}
+body.site-video-body #page-header #nav .capsule-material__state::before,
+body.site-video-body #page-header #nav .capsule-material__state::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    border-radius: 999px;
+    transform: translateY(-50%);
+}
+body.site-video-body #page-header #nav .capsule-material__state::before {
+    left: 0;
+    width: 26px;
+    height: 14px;
+    background: color-mix(in srgb, var(--capsule-accent) 22%, transparent);
+}
+body.site-video-body #page-header #nav .capsule-material__state::after {
+    left: 2px;
+    width: 10px;
+    height: 10px;
+    background: var(--capsule-accent);
+    transition: transform var(--site-material-duration) var(--site-material-ease);
+}
+body.site-video-body #page-header #nav .capsule-material[aria-pressed='true'] .capsule-material__state::after {
+    transform: translate(12px, -50%);
+}
+@media (prefers-reduced-motion: reduce) {
+    body.site-video-body #page-header #nav .capsule-material__state::after { transition: none; }
+}
+body.site-video-body #page-header #nav .capsule-material:focus-visible,
+body.site-video-body #page-header #nav .capsule-swatch:focus-visible { outline: 2px solid var(--capsule-accent); outline-offset: 2px; }
 
 body.site-video-body #page-header #nav .capsule-swatch { width: 20px; height: 20px; padding: 0; border: 2px solid transparent; border-radius: 50%; cursor: pointer; transition: transform .18s ease; }
 body.site-video-body #page-header #nav .capsule-swatch:hover { transform: scale(1.18); }
@@ -406,10 +480,10 @@ body.site-video-body #page-header #nav .dashboard-search-results {
     padding: 4px 8px;
     border: 1px solid transparent;
     border-radius: 20px;
-    background: rgba(43, 38, 52, .96);
+    background: var(--capsule-surface-bg);
     box-shadow: 0 14px 36px rgba(12, 8, 23, .3);
-    -webkit-backdrop-filter: blur(6px);
-    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: var(--site-material-filter-6);
+    backdrop-filter: var(--site-material-filter-6);
     overflow-y: auto;
     overscroll-behavior: contain;
     scrollbar-width: thin;
@@ -425,7 +499,6 @@ body.site-video-body #page-header #nav .dashboard-search-result__title { display
 body.site-video-body #page-header #nav .dashboard-search-result__excerpt { display: -webkit-box; margin: 4px 0 0; overflow: hidden; color: rgba(255, 255, 255, .6); font-size: .8rem; line-height: 1.6; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 
 body.site-video-body #rightside #darkmode { display: none !important; }
-html[data-theme='dark'] body.site-video-body #page-header #nav .capsule-theme-icon { color: #f5d889; }
 
 @media screen and (max-width: 900px) {
     body.site-video-body #page-header #nav { height: 64px; padding-inline: 14px; gap: 7px; }

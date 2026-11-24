@@ -4,53 +4,46 @@
     return
   }
 
-  const stripHtml = value => {
-    const documentFragment = new DOMParser().parseFromString(value || '', 'text/html')
-    return (documentFragment.body.textContent || '').replace(/\s+/g, ' ').trim()
-  }
-
   const loadSearchIndex = () => {
     if (window.homeSearchIndexPromise) return window.homeSearchIndexPromise
 
-    const searchPath = window.GLOBAL_CONFIG?.localSearch?.path || '/search.xml'
-    const metadataElement = document.getElementById('capsule-search-metadata') || document.getElementById('home-search-metadata')
-    let metadata = []
-
-    try {
-      metadata = JSON.parse(metadataElement?.textContent || '[]')
-    } catch (error) {
-      metadata = []
-    }
-
-    const metadataByUrl = new Map(metadata.map(item => [item.url, item]))
-    window.homeSearchIndexPromise = fetch(searchPath)
-      .then(response => {
-        if (!response.ok) throw new Error(`Search index returned ${response.status}`)
-        return response.text()
-      })
-      .then(source => {
-        const xml = new DOMParser().parseFromString(source, 'text/xml')
-        if (xml.querySelector('parsererror')) throw new Error('Search index is not valid XML')
-
-        return [...xml.querySelectorAll('entry')].map(entry => {
-          const url = entry.querySelector('url')?.textContent?.trim() || ''
-          const entryMetadata = metadataByUrl.get(url) || {}
-
-          return {
-            title: entry.querySelector('title')?.textContent?.trim() || '',
-            content: stripHtml(entry.querySelector('content')?.textContent || ''),
-            description: entryMetadata.description || '',
-            sectionLabel: entryMetadata.sectionLabel || '',
-            url
-          }
-        }).filter(entry => entry.title && entry.url)
-      })
+    // The theme declares GLOBAL_CONFIG with const, so it is not a window property.
+    const searchConfig = typeof GLOBAL_CONFIG !== 'undefined' ? GLOBAL_CONFIG.localSearch : window.GLOBAL_CONFIG?.localSearch
+    const searchPath = searchConfig?.path || '/search-index.json'
+    const controller = new AbortController()
+    let timeout
+    const request = new Promise((resolve, reject) => {
+      // A stalled response body must be bounded too. Explicit rejection also
+      // releases the shared promise if an intermediary ignores cancellation.
+      timeout = window.setTimeout(() => {
+        controller.abort()
+        reject(new Error('Search index request timed out'))
+      }, 12000)
+      fetch(searchPath, { signal: controller.signal })
+        .then(response => {
+          if (!response.ok) throw new Error(`Search index returned ${response.status}`)
+          return response.json()
+        })
+        .then(entries => {
+          if (!Array.isArray(entries)) throw new Error('Search index is not valid JSON array')
+          return entries.map(entry => ({
+            title: String(entry?.title || '').trim(),
+            content: String(entry?.content || ''),
+            description: String(entry?.description || ''),
+            sectionLabel: String(entry?.sectionLabel || ''),
+            url: String(entry?.url || '').trim()
+          })).filter(entry => entry.title && entry.url)
+        })
+        .then(resolve, reject)
+    })
       .catch(error => {
-        window.homeSearchIndexPromise = null
+        if (window.homeSearchIndexPromise === request) window.homeSearchIndexPromise = null
         throw error
       })
+      .finally(() => window.clearTimeout(timeout))
 
-    return window.homeSearchIndexPromise
+    window.homeSearchIndexPromise = request
+    return request
   }
 
   const makeExcerpt = (content, keywords) => {
@@ -66,7 +59,7 @@
   }
 
   const setResultsOpen = (container, input, isOpen) => {
-    if (container.closest('#nav')) window.SiteNavSurfaceMotion.setOpen(container, isOpen)
+    if (container.closest('#nav')) window.SiteNavSurfaceMotion?.setOpen?.(container, isOpen)
     else container.hidden = !isOpen
     container.classList.toggle('is-open', isOpen)
     container.setAttribute('aria-hidden', String(!isOpen))
@@ -192,15 +185,19 @@
   if (!window.homeDashboardSearchPjaxBound) {
     window.homeDashboardSearchPjaxBound = true
     window.addEventListener('pjax:complete', initHomeSearch)
+    document.addEventListener('site:nav-surface-open', event => {
+      if (event.detail?.source === 'profile') window.closeHomeDashboardSearchResults?.()
+    })
     document.addEventListener('click', event => {
       document.querySelectorAll('.dashboard-search').forEach(form => {
         const searchShell = form.closest('.dashboard-search-shell, .notes-search-shell')
         if (!searchShell) return
         const input = form.querySelector('.dashboard-search__input')
-        const results = document.getElementById(input.getAttribute('aria-controls'))
-        if (searchShell.contains(event.target) || results?.contains(event.target)) return
+        const results = input && document.getElementById(input.getAttribute('aria-controls'))
+        if (!input || !results?.classList.contains('is-open')) return
+        if (searchShell.contains(event.target) || results.contains(event.target)) return
         form.dispatchEvent(new Event('search:close'))
-        if (results) setResultsOpen(results, input, false)
+        setResultsOpen(results, input, false)
       })
     })
     document.addEventListener('keydown', event => {

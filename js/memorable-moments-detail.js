@@ -25,8 +25,10 @@
     gallery: null,
     photos: [],
     rows: [],
+    layoutKey: '',
     resizeObserver: null,
     rowObserver: null,
+    rowFallbackRefresh: null,
     motionQuery: null,
     motionHandler: null,
     reduced: false,
@@ -106,7 +108,10 @@
     }
 
     const cachedRatio = Number.parseFloat(photo.dataset.photoRatio)
-    return Number.isFinite(cachedRatio) && cachedRatio > 0 ? cachedRatio : 1.5
+    if (Number.isFinite(cachedRatio) && cachedRatio > 0) return cachedRatio
+    const width = Number(image?.getAttribute('width'))
+    const height = Number(image?.getAttribute('height'))
+    return width > 0 && height > 0 ? width / height : 1.5
   }
 
   const makeRows = (photos, availableWidth, desiredHeight, gap) => {
@@ -164,32 +169,33 @@
   const observeRows = rows => {
     if (typeof window.IntersectionObserver !== 'function') {
       runtime.rowObserver?.disconnect()
-      let scheduled = false
-      const hydrateNearViewport = () => {
-        scheduled = false
-        rows.forEach(row => {
-          if (row.classList.contains('is-visible')) return
-          const bounds = row.getBoundingClientRect()
-          if (bounds.top < window.innerHeight * 1.3 && bounds.bottom > -window.innerHeight * 0.3) showRowImmediately(row)
-        })
+      if (!runtime.rowFallbackRefresh) {
+        let scheduled = false
+        const hydrateNearViewport = () => {
+          scheduled = false
+          runtime.rows.forEach(row => {
+            if (row.classList.contains('is-visible')) return
+            const bounds = row.getBoundingClientRect()
+            if (bounds.top < window.innerHeight * 1.3 && bounds.bottom > -window.innerHeight * 0.3) showRowImmediately(row)
+          })
+        }
+        runtime.rowFallbackRefresh = () => {
+          if (scheduled) return
+          scheduled = true
+          scheduleFrame(hydrateNearViewport)
+        }
+        addListener(window, 'scroll', runtime.rowFallbackRefresh, { passive: true })
       }
-      const scheduleHydration = () => {
-        if (scheduled) return
-        scheduled = true
-        scheduleFrame(hydrateNearViewport)
-      }
-      addListener(window, 'scroll', scheduleHydration, { passive: true })
-      scheduleHydration()
+      runtime.rowFallbackRefresh()
       return
     }
 
     if (!runtime.rowObserver) {
       runtime.rowObserver = new window.IntersectionObserver(entries => {
         entries.forEach(entry => {
-          // A layout reflow can briefly intersect rows that are still several
-          // screens away. Keep hydration to the viewport plus a small runway.
-          const top = entry.target.getBoundingClientRect().top
-          if (entry.isIntersecting && top < window.innerHeight * 1.3) showRowImmediately(entry.target)
+          // The observer owns the runway. A second top limit can reject this
+          // sole threshold crossing and leave the row unhydrated during scroll.
+          if (entry.isIntersecting) showRowImmediately(entry.target)
         })
       }, { rootMargin: '0px 0px 35% 0px', threshold: 0.08 })
       runtime.lifecycle?.addObserver(runtime.rowObserver)
@@ -197,7 +203,7 @@
       runtime.rowObserver.disconnect()
     }
 
-    rows.forEach(row => runtime.rowObserver.observe(row))
+    rows.filter(row => !row.classList.contains('is-visible')).forEach(row => runtime.rowObserver.observe(row))
   }
 
   const layoutGallery = () => {
@@ -209,6 +215,12 @@
 
     const desiredHeight = targetRowHeight()
     const gap = galleryGap()
+    const layoutKey = [availableWidth, desiredHeight, gap, maxPhotosPerRow(), ...runtime.photos.map(photoRatio)].join('|')
+    if (layoutKey === runtime.layoutKey) return
+    // Image load/ResizeObserver callbacks often carry no new geometry. When a
+    // real reflow regroups photos, retain the visibility of already shown rows.
+    const visiblePhotos = new Set(runtime.photos.filter(photo =>
+      photo.closest('.memorable-moment-detail__gallery-row')?.classList.contains('is-visible')))
     const groups = makeRows(runtime.photos, availableWidth, desiredHeight, gap)
     const fragment = document.createDocumentFragment()
     const rows = []
@@ -236,6 +248,7 @@
         photo.style.height = `${Math.max(1, rowHeight)}px`
         row.append(photo)
       })
+      if (group.some(photo => visiblePhotos.has(photo))) showRowImmediately(row)
 
       // Keep the final row and height-capped mixed rows at their natural width.
       if ((isLast || rowHeight < calculatedRowHeight) && group.length > 1 && naturalRowWidth < availableWidth - 1) {
@@ -248,6 +261,7 @@
 
     gallery.replaceChildren(fragment)
     runtime.rows = rows
+    runtime.layoutKey = layoutKey
     observeRows(rows)
   }
 
@@ -369,6 +383,9 @@
       if (Math.abs(delta) < lightboxSwipeThresholdPx) return
       stepLightbox(delta > 0 ? -1 : 1)
     })
+    bind(content, 'pointercancel', () => {
+      runtime.pointerStartX = null
+    })
     bind(document, 'keydown', event => {
       if (shell.hidden) return
       if (event.key === 'Escape') closeLightbox()
@@ -395,6 +412,12 @@
         scheduleLayout()
       }
       const errorHandler = () => {
+        const fullSrc = image.dataset.fullSrc
+        if (fullSrc && !image.dataset.fallbackTried && image.getAttribute('src') !== fullSrc) {
+          image.dataset.fallbackTried = '1'
+          image.src = fullSrc
+          return
+        }
         photo.classList.add('is-image-failed')
         scheduleLayout()
       }
@@ -411,12 +434,22 @@
 
   /** Resolve after an image load/error and optional decode have settled. */
   const waitForImageReady = image => new Promise(resolve => {
+    if (!image) {
+      resolve(false)
+      return
+    }
     let settled = false
     let removeLoad = null
     let removeError = null
+    let timeoutId = null
     const finish = success => {
       if (settled) return
       settled = true
+      if (timeoutId !== null) {
+        window.clearTimeout(timeoutId)
+        runtime.lifecycle?.removeTimer(timeoutId)
+        timeoutId = null
+      }
       removeLoad?.()
       removeError?.()
       const decoded = success && typeof image.decode === 'function'
@@ -429,6 +462,7 @@
     const errorHandler = () => finish(false)
     removeLoad = addListener(image, 'load', loadHandler)
     removeError = addListener(image, 'error', errorHandler)
+    timeoutId = runtime.lifecycle?.addTimer(window.setTimeout(() => finish(false), 2500)) ?? window.setTimeout(() => finish(false), 2500)
     runtime.lifecycle?.addCleanup(() => finish(false))
 
     if (image.complete) {
@@ -444,7 +478,7 @@
     // The first row becomes visible once its initial images decode. Waiting for
     // every gallery original here defeats native lazy loading below the fold.
     const initialPhotos = runtime.photos.slice(0, Math.min(2, runtime.photos.length))
-    Promise.allSettled(initialPhotos.map(photo => waitForImageReady(photo.querySelector('img')))).then(() => {
+    Promise.allSettled(initialPhotos.map(photo => waitForImageReady(photo.querySelector('img'))).filter(Boolean)).then(() => {
       if (runtime.root !== root || !root.isConnected || runtime.gallery !== gallery) return
       const reveal = () => {
         if (runtime.root !== root || !root.isConnected || runtime.gallery !== gallery) return
@@ -608,11 +642,13 @@
     layoutFrame = null
     runtime.resizeObserver = null
     runtime.rowObserver = null
+    runtime.rowFallbackRefresh = null
     runtime.lightbox?.remove()
     runtime.root = null
     runtime.gallery = null
     runtime.photos = []
     runtime.rows = []
+    runtime.layoutKey = ''
     runtime.lightbox = null
     runtime.lightboxPhotos = []
     runtime.motionQuery = null
@@ -636,7 +672,14 @@
 
     cleanup()
     const lifecycle = window.SitePageRuntime?.create?.({ name: 'memorable-moment-detail' })
-    if (!lifecycle) return false
+    if (!lifecycle) {
+      const gallery = root.querySelector('.memorable-moment-detail__gallery')
+      if (gallery) {
+        gallery.dataset.galleryState = 'ready'
+        gallery.removeAttribute('aria-busy')
+      }
+      return false
+    }
     runtime.lifecycle = lifecycle
     runtime.root = root
     runtime.gallery = root.querySelector('.memorable-moment-detail__gallery')
@@ -677,7 +720,9 @@
     } else {
       revealGalleryWhenReady(root)
     }
-    scheduleLayout()
+    // Establish the real row heights before this initialization yields a paint.
+    // Subsequent image/resize callbacks still coalesce through scheduleLayout.
+    layoutGallery()
     return true
   }
 

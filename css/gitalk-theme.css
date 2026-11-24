@@ -5,10 +5,10 @@
   --gitalk-text: rgba(255, 255, 255, 0.9);
   --gitalk-muted: rgba(255, 255, 255, 0.58);
   --gitalk-divider: rgba(224, 202, 243, 0.12);
-  --gitalk-input: rgba(45, 40, 55, 0.6);
+  --gitalk-input: var(--site-glass-bg);
   --gitalk-surface: var(--gitalk-input);
   --gitalk-radius: 16px;
-  --gitalk-blur: blur(6px);
+  --gitalk-blur: var(--site-material-filter-6);
   --gitalk-shadow: 0 3px 12px rgba(15, 10, 25, 0.1);
   --gitalk-focus: rgba(244, 169, 214, 0.85);
 }
@@ -55,6 +55,48 @@
 
 .gitalk-status-error {
   color: rgba(255, 224, 240, 0.82);
+}
+
+.gitalk-status-message {
+  display: block;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+#gitalk-container .gitalk-retry {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 96px;
+  min-height: 44px;
+  margin-top: 12px;
+  padding: 9px 16px;
+  border: 0;
+  border-radius: 10px;
+  background: rgba(170, 133, 185, 0.36);
+  color: var(--gitalk-text);
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.4;
+  text-shadow: none;
+  white-space: normal;
+  cursor: pointer;
+}
+
+#gitalk-container .gitalk-retry:hover,
+#gitalk-container .gitalk-retry:focus-visible {
+  background: rgba(183, 143, 196, 0.46);
+  color: #fff;
+}
+
+#gitalk-container .gitalk-retry:focus-visible {
+  outline: 2px solid var(--gitalk-focus);
+  outline-offset: 3px;
+}
+
+#gitalk-container .gitalk-retry:disabled {
+  opacity: 0.48;
+  cursor: wait;
 }
 
 .gt-container {
@@ -147,7 +189,7 @@
   padding: 8px 0;
   border: 0;
   border-radius: 10px;
-  background: rgba(45, 40, 55, 0.86);
+  background: var(--gitalk-surface);
   -webkit-backdrop-filter: var(--gitalk-blur);
   backdrop-filter: var(--gitalk-blur);
   box-shadow: var(--gitalk-shadow);
@@ -192,7 +234,7 @@
   overflow: hidden;
   border: 0;
   border-radius: 50%;
-  background: rgba(45, 40, 55, 0.54);
+  background: var(--gitalk-surface);
   color: rgba(255, 255, 255, 0.72);
   box-shadow: none;
 }
@@ -491,7 +533,7 @@
 
 .gt-container .markdown-body pre {
   border: 0;
-  background: rgba(28, 22, 38, 0.54);
+  background: var(--gitalk-surface);
 }
 
 .gt-container .markdown-body blockquote {
@@ -550,7 +592,7 @@
   overflow-wrap: anywhere;
 }
 
-.gitalk-friendly-error::first-line {
+.gitalk-friendly-error > .gitalk-status-message::first-line {
   color: #fff7fb;
   font-weight: 600;
 }
@@ -654,5 +696,14 @@
   .gt-container .gt-comment-reply {
     position: static;
     flex: 0 0 auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gt-container .gt-btn,
+  .gt-container .gt-header-textarea,
+  .gt-container .gt-comment-content,
+  .gt-container .gt-action {
+    transition: none;
   }
 }
