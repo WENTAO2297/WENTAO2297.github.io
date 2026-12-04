@@ -13,7 +13,6 @@
     staggerMs: 80,
     easing: 'cubic-bezier(0.22, 1, 0.36, 1)'
   })
-  const expectedCardCount = 3
 
   let lifecycle = null
   let activeRoot = null
@@ -97,7 +96,7 @@
     const cards = Array.from(root.querySelectorAll(cardSelector))
 
     root.dataset.studyInitialized = 'true'
-    if (!lifecycle || cards.length !== expectedCardCount) {
+    if (!lifecycle || !cards.length) {
       showStatic(root, cards)
       return true
     }

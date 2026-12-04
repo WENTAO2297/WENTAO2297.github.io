@@ -1,709 +1,131 @@
-/* Gitalk 1.8.0 — avatar + comment bubble theme for WENTAO's Blog. */
-:root {
-  --gitalk-accent: rgba(224, 202, 243, 0.94);
-  --gitalk-accent-soft: rgba(244, 169, 214, 0.9);
-  --gitalk-text: rgba(255, 255, 255, 0.9);
-  --gitalk-muted: rgba(255, 255, 255, 0.58);
-  --gitalk-divider: rgba(224, 202, 243, 0.12);
-  --gitalk-input: var(--site-glass-bg);
-  --gitalk-surface: var(--gitalk-input);
-  --gitalk-radius: 16px;
-  --gitalk-blur: var(--site-material-filter-6);
-  --gitalk-shadow: 0 3px 12px rgba(15, 10, 25, 0.1);
-  --gitalk-focus: rgba(244, 169, 214, 0.85);
-}
-
-#gitalk-container,
-.gt-container,
-.gt-container * {
-  box-sizing: border-box;
-}
-
-#gitalk-container {
-  min-height: 72px;
-  color: var(--gitalk-text);
-}
-
-/* Keep the section open; the short divider only anchors the existing title. */
-#post-comment:has(#gitalk-container) .comment-head {
-  position: relative;
-  border-bottom: 0;
-}
-
-#post-comment:has(#gitalk-container) .comment-head::before {
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  width: 56px;
-  height: 1px;
-  background: var(--gitalk-divider);
-  content: '';
-}
-
-.gitalk-status {
-  padding: 18px 20px;
-  border: 0;
-  border-radius: var(--gitalk-radius);
-  background: var(--gitalk-input);
-  -webkit-backdrop-filter: var(--gitalk-blur);
-  backdrop-filter: var(--gitalk-blur);
-  color: var(--gitalk-muted);
-  font-size: 14px;
-  line-height: 1.65;
-  text-align: center;
-}
-
-.gitalk-status-error {
-  color: rgba(255, 224, 240, 0.82);
-}
-
-.gitalk-status-message {
-  display: block;
-  white-space: pre-line;
-  overflow-wrap: anywhere;
-}
-
-#gitalk-container .gitalk-retry {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 96px;
-  min-height: 44px;
-  margin-top: 12px;
-  padding: 9px 16px;
-  border: 0;
-  border-radius: 10px;
-  background: rgba(170, 133, 185, 0.36);
-  color: var(--gitalk-text);
-  font: inherit;
-  font-size: 13px;
-  line-height: 1.4;
-  text-shadow: none;
-  white-space: normal;
-  cursor: pointer;
-}
-
-#gitalk-container .gitalk-retry:hover,
-#gitalk-container .gitalk-retry:focus-visible {
-  background: rgba(183, 143, 196, 0.46);
-  color: #fff;
-}
-
-#gitalk-container .gitalk-retry:focus-visible {
-  outline: 2px solid var(--gitalk-focus);
-  outline-offset: 3px;
-}
-
-#gitalk-container .gitalk-retry:disabled {
-  opacity: 0.48;
-  cursor: wait;
-}
-
-.gt-container {
-  margin: 0;
-  color: var(--gitalk-text);
-  font-family: inherit;
-  font-size: 15px;
-}
-
-.gt-container a,
-.gt-container .gt-link,
-.gt-container .gt-header-controls-tip,
-.gt-container .gt-comment-username {
-  color: var(--gitalk-accent);
-  border-color: transparent;
-  text-decoration: none;
-}
-
-.gt-container a:hover,
-.gt-container .gt-link:hover,
-.gt-container .gt-header-controls-tip:hover,
-.gt-container .gt-comment-username:hover {
-  color: var(--gitalk-accent-soft);
-  border-color: transparent;
-  text-decoration: none;
-}
-
-.gt-container a.is--active,
-.gt-container a.is--active:hover {
-  color: var(--gitalk-text);
-}
-
-.gt-container .gt-svg svg,
-.gt-container .gt-user .gt-ico svg,
-.gt-container .gt-user .is--poping .gt-ico svg {
-  fill: currentColor;
-}
-
-/* Count and login state: a light header, never a GitHub-style panel. */
-.gt-container .gt-meta {
-  position: relative;
-  z-index: 2;
-  display: flex;
-  align-items: center;
-  justify-content: flex-start;
-  min-height: 42px;
-  margin: 0 0 22px;
-  padding: 0 0 14px;
-  border: 0;
-  color: var(--gitalk-muted);
-  font-size: 14px;
-}
-
-/* Gitalk keeps clearfix pseudo-elements on this flex row. Hide them so the
- * login control and its sibling popup share the same right-side anchor. */
-.gt-container .gt-meta::before,
-.gt-container .gt-meta::after {
-  display: none;
-}
-
-.gt-container .gt-counts {
-  margin: 0;
-  color: rgba(255, 255, 255, 0.72);
-}
-
-.gt-container .gt-user {
-  position: relative;
-  float: none;
-  margin: 0;
-  margin-left: auto;
-  color: var(--gitalk-muted);
-}
-
-.gt-container .gt-user-pic {
-  width: 20px;
-  height: 20px;
-  margin-right: 7px;
-  border-radius: 50%;
-  vertical-align: middle;
-}
-
-.gt-container .gt-popup {
-  position: absolute;
-  z-index: 3;
-  left: auto;
-  top: calc(100% - 8px);
-  right: 0;
-  box-sizing: border-box;
-  max-width: calc(100vw - 32px);
-  padding: 8px 0;
-  border: 0;
-  border-radius: 10px;
-  background: var(--gitalk-surface);
-  -webkit-backdrop-filter: var(--gitalk-blur);
-  backdrop-filter: var(--gitalk-blur);
-  box-shadow: var(--gitalk-shadow);
-  color: var(--gitalk-text);
-}
-
-.gt-container .gt-popup .gt-action {
-  margin: 0;
-  padding: 7px 16px;
-  color: var(--gitalk-text);
-}
-
-.gt-container .gt-popup .gt-action:hover {
-  background: rgba(255, 255, 255, 0.06);
-}
-
-.gt-container .gt-popup .gt-action.is--active::before {
-  background: var(--gitalk-accent-soft);
-}
-
-/* The menu's attribution is not a section footer: keep its spacing compact. */
-.gt-container .gt-popup .gt-copyright {
-  margin: 8px 0 0;
-  padding: 0 16px;
-  line-height: 1.5;
-}
-
-/* Editor: identity/avatar on the left and one generous input surface on the right. */
-.gt-container .gt-header {
-  display: grid;
-  grid-template-columns: 46px minmax(0, 1fr);
-  column-gap: 16px;
-  align-items: start;
-  margin: 0;
-}
-
-.gt-container .gt-avatar,
-.gt-container .gt-avatar-github {
-  width: 46px;
-  height: 46px;
-  margin: 0;
-  overflow: hidden;
-  border: 0;
-  border-radius: 50%;
-  background: var(--gitalk-surface);
-  color: rgba(255, 255, 255, 0.72);
-  box-shadow: none;
-}
-
-.gt-container .gt-avatar img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  border-radius: 50%;
-  object-fit: cover;
-}
-
-.gt-container .gt-avatar-github {
-  padding: 10px;
-}
-
-.gt-container .gt-header-comment {
-  min-width: 0;
-  margin: 0;
-}
-
-.gt-container .gt-header-textarea,
-.gt-container .gt-header-preview {
-  display: block;
-  width: 100%;
-  min-height: 86px;
-  max-height: 260px;
-  margin: 0;
-  padding: 14px 16px;
-  border: 0;
-  border-radius: var(--gitalk-radius);
-  outline: 0;
-  background: var(--gitalk-surface);
-  -webkit-backdrop-filter: var(--gitalk-blur);
-  backdrop-filter: var(--gitalk-blur);
-  box-shadow: var(--gitalk-shadow);
-  color: var(--gitalk-text);
-  font: inherit;
-  font-size: 14px;
-  line-height: 1.65;
-  resize: vertical;
-  transition: background-color 220ms ease, box-shadow 220ms ease;
-}
-
-.gt-container .gt-header-textarea::placeholder {
-  color: rgba(255, 255, 255, 0.5);
-}
-
-.gt-container .gt-header-textarea:hover {
-  background: var(--gitalk-surface);
-}
-
-.gt-container .gt-header-textarea:focus {
-  background: var(--gitalk-surface);
-  box-shadow:
-    var(--site-shadow-card),
-    0 0 18px var(--accent-glow),
-    inset 0 0 0 1px var(--accent-border);
-}
-
-.gt-container .gt-header-controls {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 10px;
-  margin: 10px 0 0;
-}
-
-.gt-container .gt-header-controls::before,
-.gt-container .gt-header-controls::after {
-  display: none;
-}
-
-.gt-container .gt-header-controls-tip {
-  display: inline-flex;
-  margin-right: auto;
-  color: var(--gitalk-muted);
-  font-size: 12px;
-  vertical-align: baseline;
-}
-
-.gt-container .gt-header-controls .gt-btn,
-.gt-container .gt-btn {
-  float: none;
-  margin: 0;
-  padding: 9px 16px;
-  border: 0;
-  border-radius: 10px;
-  outline: 0;
-  background: rgba(170, 133, 185, 0.36);
-  -webkit-backdrop-filter: var(--gitalk-blur);
-  backdrop-filter: var(--gitalk-blur);
-  box-shadow: none;
-  color: rgba(255, 255, 255, 0.9);
-  font-family: inherit;
-  font-size: 13px;
-  line-height: 1;
-  transition: background-color 200ms ease, color 200ms ease;
-}
-
-.gt-container .gt-btn:hover,
-.gt-container .gt-btn:focus-visible,
-.gt-container .gt-btn-public:hover,
-.gt-container .gt-btn-preview:hover {
-  background: rgba(183, 143, 196, 0.46);
-  color: #fff;
-}
-
-.gt-container .gt-btn-preview {
-  background: rgba(45, 40, 55, 0.32);
-  color: rgba(255, 255, 255, 0.78);
-}
-
-.gt-container .gt-btn-preview:hover,
-.gt-container .gt-comments-controls .gt-btn:hover {
-  background: rgba(73, 58, 83, 0.44);
-}
-
-.gt-container .gt-comments-controls .gt-btn {
-  background: rgba(45, 40, 55, 0.4);
-  color: var(--gitalk-muted);
-}
-
-/* Functional focus is distinct from the removed decorative surface borders. */
-.gt-container a:focus-visible,
-.gt-container .gt-btn:focus-visible,
-.gt-container .gt-user-inner:focus-visible,
-.gt-container .gt-action:focus-visible {
-  outline: 2px solid var(--gitalk-focus);
-  outline-offset: 3px;
-}
-
-.gt-container .gt-btn.is--disable {
-  opacity: 0.48;
-}
-
-/* Keep focus local to the editor instead of dimming the whole blog. */
-.gt-container.gt-input-focused::after {
-  display: none;
-}
-
-.gt-container.gt-input-focused .gt-header-comment {
-  z-index: auto;
-}
-
-/* Comments: one external avatar and one independent bubble per item. */
-.gt-container .gt-comments {
-  padding-top: 26px;
-}
-
-.gt-container .gt-comments-null {
-  padding: 18px 0 4px;
-  color: var(--gitalk-muted);
-  text-align: center;
-}
-
-.gt-container .gt-comments-controls {
-  margin: 20px 0;
-}
-
-.gt-container .gt-comment {
-  display: grid;
-  grid-template-columns: 46px minmax(0, 1fr);
-  column-gap: 16px;
-  align-items: start;
-  margin: 0 0 22px;
-  padding: 0;
-}
-
-.gt-container .gt-comment:last-child {
-  margin-bottom: 0;
-}
-
-.gt-container .gt-comment > .gt-avatar {
-  grid-column: 1;
-  margin: 0;
-}
-
-.gt-container .gt-comment-content {
-  grid-column: 2;
-  min-width: 0;
-  margin: 0;
-  padding: 15px 18px;
-  overflow: visible;
-  border: 0;
-  border-radius: 18px;
-  background: var(--gitalk-surface);
-  -webkit-backdrop-filter: var(--gitalk-blur);
-  backdrop-filter: var(--gitalk-blur);
-  box-shadow: var(--gitalk-shadow);
-  transition: background-color 220ms ease;
-}
-
-.gt-container .gt-comment-content:hover {
-  /* Neutralize Gitalk's upstream white hover halo; keep the shared surface. */
-  box-shadow: var(--gitalk-shadow);
-}
-
-.gt-container .gt-comment-admin .gt-comment-content {
-  /* Override the upstream admin tint without creating a separate material. */
-  background: var(--gitalk-surface);
-}
-
-/* Gitalk derives this class from the configured admin login, WENTAO2297. */
-.gt-container .gt-comment-admin .gt-comment-username::after {
-  display: inline-block;
-  margin-left: 7px;
-  padding: 1px 5px;
-  border-radius: 5px;
-  background: rgba(244, 169, 214, 0.1);
-  color: var(--gitalk-accent-soft);
-  font-size: 10px;
-  font-weight: 400;
-  line-height: 1.5;
-  vertical-align: middle;
-  content: '博主';
-}
-
-.gt-container .gt-comment-header {
-  min-height: 22px;
-  margin: 0 0 8px;
-  padding-right: 66px;
-  color: var(--gitalk-muted);
-  font-size: 13px;
-  line-height: 1.55;
-  overflow-wrap: anywhere;
-}
-
-.gt-container .gt-comment-username {
-  color: var(--gitalk-accent);
-  font-weight: 600;
-}
-
-.gt-container .gt-comment-text,
-.gt-container .gt-comment-date {
-  margin-left: 7px;
-  color: var(--gitalk-muted);
-  font-size: 12px;
-}
-
-.gt-container .gt-comment-block-1,
-.gt-container .gt-comment-block-2 {
-  height: 20px;
-}
-
-.gt-container .gt-comment-like,
-.gt-container .gt-comment-edit,
-.gt-container .gt-comment-reply {
-  top: 0;
-  min-width: 24px;
-  height: 24px;
-  line-height: 24px;
-  color: var(--gitalk-muted);
-}
-
-.gt-container .gt-comment-like {
-  right: 30px;
-}
-
-.gt-container .gt-comment-edit,
-.gt-container .gt-comment-reply {
-  right: 0;
-}
-
-.gt-container .gt-comment-like:hover,
-.gt-container .gt-comment-edit:hover,
-.gt-container .gt-comment-reply:hover {
-  color: var(--gitalk-accent-soft);
-}
-
-.gt-container .gt-comment-body,
-.gt-container .gt-comment-body.markdown-body {
-  color: var(--gitalk-text) !important;
-  font-size: 14px;
-  line-height: 1.65;
-}
-
-.gt-container .gt-comment-body p {
-  margin: 0 0 0.75em;
-}
-
-.gt-container .gt-comment-body p:last-child {
-  margin-bottom: 0;
-}
-
-.gt-container .markdown-body a {
-  color: var(--gitalk-accent);
-}
-
-.gt-container .markdown-body code {
-  border: 0;
-  background: rgba(28, 22, 38, 0.42);
-  color: rgba(255, 255, 255, 0.88);
-}
-
-.gt-container .markdown-body pre {
-  border: 0;
-  background: var(--gitalk-surface);
-}
-
-.gt-container .markdown-body blockquote {
-  border-left-color: rgba(224, 202, 243, 0.28);
-  color: rgba(255, 255, 255, 0.66);
-}
-
-.gt-container .markdown-body hr {
-  border-bottom-color: var(--gitalk-divider);
-}
-
-.gt-container .gt-comment-body .email-hidden-toggle a {
-  height: auto;
-  padding: 4px 8px;
-  border: 0;
-  border-radius: 5px;
-  background: rgba(255, 255, 255, 0.07);
-  color: var(--gitalk-text);
-  line-height: 1.2;
-}
-
-.gt-container .gt-comment-body .email-hidden-reply .email-signature-reply {
-  border-left-color: rgba(224, 202, 243, 0.28);
-  color: var(--gitalk-muted);
-}
-
-/* Loading, errors, first issue creation and low-priority attribution. */
-.gt-container .gt-initing,
-.gt-container .gt-no-init,
-.gt-container .gt-error {
-  padding: 22px 16px;
-  color: var(--gitalk-muted);
-  text-align: center;
-}
-
-.gt-container .gt-error {
-  color: rgba(255, 210, 230, 0.78);
-}
-
-.gt-container .gt-error.gitalk-friendly-error,
-.gitalk-status-error.gitalk-friendly-error {
-  margin: 0 0 18px;
-  padding: 14px 18px;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-  box-shadow: none;
-  color: rgba(255, 239, 247, 0.94);
-  text-shadow: 0 1px 3px rgba(20, 12, 30, 0.65);
-  font-size: 13px;
-  line-height: 1.8;
-  text-align: left;
-  white-space: pre-line;
-  overflow-wrap: anywhere;
-}
-
-.gitalk-friendly-error > .gitalk-status-message::first-line {
-  color: #fff7fb;
-  font-weight: 600;
-}
-
-.gt-container .gt-loader {
-  border-color: rgba(255, 255, 255, 0.28);
-}
-
-.gt-container .gt-loader::before {
-  background: var(--gitalk-accent-soft);
-}
-
-.gt-container .gt-spinner::before {
-  border-color: rgba(255, 255, 255, 0.35);
-  border-top-color: var(--gitalk-accent-soft);
-}
-
-.gt-container .gt-copyright {
-  margin: 22px 0 0;
-  padding-top: 10px;
-  border: 0;
-  color: rgba(255, 255, 255, 0.3);
-  font-size: 11px;
-  text-align: right;
-}
-
-.gt-container .gt-version {
-  color: inherit;
-}
-
-@media (max-width: 600px) {
-  .gt-container {
-    font-size: 14px;
+/* Gitalk injects its own stylesheet. Limit the paper treatment to the article editor. */
+#post-comment {
+  #gitalk-container, .gt-container, .gt-container * { box-sizing: border-box; }
+  #gitalk-container { min-height: 72px; color: var(--paper-body); }
+
+  .gitalk-status, .gt-container :is(.gt-initing,.gt-no-init,.gt-error) {
+    padding: 16px 18px;
+    border: 1px solid var(--paper-rule);
+    border-radius: 4px;
+    background: var(--paper-surface);
+    color: var(--paper-muted);
+    font: 14px/1.7 var(--paper-sans);
   }
-
-  .gt-container .gt-header,
-  .gt-container .gt-comment {
-    grid-template-columns: 36px minmax(0, 1fr);
-    column-gap: 10px;
-  }
-
-  .gt-container .gt-avatar,
-  .gt-container .gt-avatar-github {
-    width: 36px;
-    height: 36px;
-  }
-
-  .gt-container .gt-avatar-github {
-    padding: 8px;
-  }
-
-  .gt-container .gt-meta {
-    align-items: flex-start;
-    gap: 10px;
-  }
-
-  .gt-container .gt-header-textarea,
-  .gt-container .gt-header-preview {
-    min-height: 96px;
-    padding: 12px 13px;
-  }
-
-  .gt-container .gt-header-controls {
-    align-items: stretch;
-  }
-
-  .gt-container .gt-header-controls-tip {
-    flex-basis: 100%;
-    margin: 0 0 2px;
-  }
-
-  .gt-container .gt-header-controls .gt-btn {
-    width: auto;
-    margin: 0;
-  }
-
-  .gt-container .gt-comment-content {
-    padding: 12px 13px;
-  }
-
-  .gt-container .gt-comment-header {
-    display: flex;
-    flex-wrap: wrap;
+  .gitalk-status-message { display: block; white-space: pre-line; overflow-wrap: anywhere; }
+  .gitalk-friendly-error { text-align: start; }
+  .gitalk-friendly-error .gitalk-status-message::first-line { color: var(--paper-ink); font-weight: 600; }
+  .gitalk-retry, .gt-container .gt-btn {
+    display: inline-flex;
     align-items: center;
-    gap: 4px 8px;
-    padding-right: 0;
+    justify-content: center;
+    float: none;
+    min-height: 36px;
+    margin: 0;
+    padding: 6px 13px;
+    border: 1px solid var(--paper-ink);
+    border-radius: 3px;
+    background: var(--paper-ink);
+    color: var(--paper-surface);
+    font: 13px/1.4 var(--paper-sans);
+    cursor: pointer;
   }
-
-  .gt-container .gt-comment-block-1,
-  .gt-container .gt-comment-block-2 {
-    display: none;
+  .gitalk-retry { margin-top: 12px; }
+  .gt-container :is(.gt-btn-preview,.gt-comments-controls .gt-btn) {
+    border-color: var(--paper-rule);
+    background: var(--paper-surface);
+    color: var(--paper-body);
   }
+  .gitalk-retry:hover, .gt-container .gt-btn:hover { border-color: var(--paper-red); background: var(--paper-red); color: var(--paper-surface); }
+  :is(a,button,textarea,.gt-user-inner,.gt-action):focus-visible { outline: var(--site-focus-ring); outline-offset: 3px; }
+  :is(.gt-btn.is--disable,.gitalk-retry:disabled) { opacity: .5; cursor: default; }
 
-  .gt-container .gt-comment-text,
-  .gt-container .gt-comment-date {
-    margin-left: 0;
+  .gt-container { margin: 0; color: var(--paper-body); font: 15px/1.65 var(--paper-sans); }
+  .gt-container :is(a,.gt-link,.gt-comment-username) { border-color: transparent; color: var(--paper-red); text-decoration: none; }
+  .gt-container :is(a,.gt-link):hover { border-color: currentColor; color: var(--paper-ink); }
+  .gt-container :is(.gt-svg,.gt-user .gt-ico) svg { fill: currentColor; }
+  .gt-meta { position: relative; z-index: 2; display: flex; align-items: baseline; gap: 12px; margin: 0 0 18px; padding-bottom: 13px; border-bottom: 1px solid var(--paper-rule-soft); }
+  .gt-container :is(.gt-meta,.gt-header-controls)::before,
+  .gt-container :is(.gt-meta,.gt-header-controls)::after { display: none; }
+  :is(.gt-counts,.gt-user) { margin: 0; color: var(--paper-muted); }
+  .gt-user { float: none; margin-left: auto; }
+  .gt-popup {
+    z-index: 3;
+    inset: calc(100% - 5px) 0 auto auto;
+    max-width: calc(100vw - 40px);
+    padding: 6px 0;
+    border: 1px solid var(--paper-rule);
+    border-radius: 3px;
+    background: var(--paper-surface);
+    color: var(--paper-ink);
   }
+  .gt-popup .gt-action { margin: 0; padding: 6px 14px; color: var(--paper-body); }
+  .gt-popup .gt-action:hover { background: var(--paper-stone); }
+  .gt-popup .gt-action.is--active::before { background: var(--paper-red); }
+  .gt-popup .gt-copyright { margin: 6px 0 0; padding: 0 14px; }
 
-  .gt-container .gt-comment-like,
-  .gt-container .gt-comment-edit,
-  .gt-container .gt-comment-reply {
-    position: static;
-    flex: 0 0 auto;
+  .gt-header, .gt-comment { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 13px; align-items: start; margin: 0; }
+  .gt-container .gt-avatar { width: 40px; height: 40px; margin: 0; overflow: hidden; border-radius: 50%; background: var(--paper-stone); color: var(--paper-muted); }
+  .gt-avatar img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .gt-avatar-github { padding: 8px; }
+  .gt-header-comment { min-width: 0; margin: 0; }
+  .gt-header-textarea, .gt-header-preview {
+    display: block;
+    width: 100%;
+    min-height: 96px;
+    margin: 0;
+    padding: 12px 14px;
+    border: 1px solid var(--paper-rule);
+    border-radius: 4px;
+    background: var(--paper-surface);
+    box-shadow: none;
+    color: var(--paper-ink);
+    font: 15px/1.7 var(--paper-sans);
   }
-}
+  .gt-header-textarea:is(:hover,:focus) { background: var(--paper-surface); }
+  .gt-header-textarea:focus { border-color: var(--paper-red); }
+  .gt-header-textarea::placeholder { color: var(--paper-muted); }
+  .gt-header-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; margin: 10px 0 0; }
+  .gt-header-controls .gt-header-controls-tip { margin: 0 auto 0 0; color: var(--paper-muted); font-size: 12px; }
+  .gt-container.gt-input-focused::after { display: none; }
+  .gt-container.gt-input-focused .gt-header-comment { z-index: auto; }
 
-@media (prefers-reduced-motion: reduce) {
-  .gt-container .gt-btn,
-  .gt-container .gt-header-textarea,
-  .gt-container .gt-comment-content,
-  .gt-container .gt-action {
-    transition: none;
+  .gt-comments { padding-top: 24px; }
+  .gt-comments-null { padding: 16px 0; color: var(--paper-muted); text-align: center; }
+  .gt-comment { margin: 0 0 18px; padding: 0; }
+  .gt-comment > .gt-avatar { grid-column: 1; }
+  .gt-comment .gt-comment-content {
+    grid-column: 2;
+    min-width: 0;
+    padding: 14px 16px;
+    border: 1px solid var(--paper-rule);
+    border-radius: 4px;
+    background: var(--paper-surface);
+    box-shadow: none;
+  }
+  .gt-comment-content:hover { box-shadow: none; }
+  .gt-comment-header { min-height: 22px; margin-bottom: 8px; padding-right: 60px; overflow-wrap: anywhere; }
+  :is(.gt-comment-date,.gt-comment-text,.gt-comment-like,.gt-comment-edit,.gt-comment-reply) { color: var(--paper-muted); font-size: 12px; }
+  .gt-comment-username { font-weight: 600; }
+  .gt-comment-admin .gt-comment-username::after { margin-left: 6px; padding: 1px 4px; border: 1px solid var(--paper-rule); color: var(--paper-muted); content: '博主'; font-size: 10px; font-weight: 400; }
+  .gt-comment-body, .gt-header-preview { color: var(--paper-body) !important; }
+  .markdown-body { line-height: 1.7; }
+  .markdown-body :is(code,pre) { background: var(--paper-stone); color: var(--paper-ink); }
+  .markdown-body :is(hr,th,td,h1,h2) { border-color: var(--paper-rule); }
+  .markdown-body blockquote { border-left-color: var(--paper-red); color: var(--paper-muted); }
+  .markdown-body :is(table tr,table tr:nth-child(2n)) { background: var(--paper-surface); }
+  .gt-loader { border-color: var(--paper-rule); }
+  .gt-loader::before { background: var(--paper-red); }
+  .gt-spinner::before { border-color: var(--paper-rule); border-top-color: var(--paper-red); }
+  .gt-copyright { border: 0; color: var(--paper-muted); font: 11px/1.6 var(--paper-mono); }
+  .gt-version { color: inherit; }
+
+  @media (max-width: 600px) {
+    .gt-header, .gt-comment { grid-template-columns: 30px minmax(0, 1fr); gap: 9px; }
+    .gt-container .gt-avatar { width: 30px; height: 30px; }
+    .gt-avatar-github { padding: 6px; }
+    .gt-header-controls .gt-header-controls-tip { flex-basis: 100%; }
+    .gt-comment-header { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 7px; padding-right: 0; }
+    :is(.gt-comment-block-1,.gt-comment-block-2) { display: none; }
+    :is(.gt-comment-like,.gt-comment-edit,.gt-comment-reply) { position: static; }
   }
 }

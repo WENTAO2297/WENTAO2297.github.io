@@ -4,8 +4,8 @@
   const states = new WeakMap()
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
 
-  // Keep the surface rendered until exit finishes. Reversals start at the current
-  // painted frame, and stale completion callbacks can never hide a reopened panel.
+  // Horizontal centering uses CSS `translate` independently, so `transform` is
+  // purely dedicated to clean, non-compounding open/close motion.
   const setOpen = (element, open) => {
     if (!element) return
     const previous = states.get(element)
@@ -13,7 +13,7 @@
     const visible = !element.hidden && getComputedStyle(element).display !== 'none'
     const current = visible ? {
       opacity: getComputedStyle(element).opacity,
-      transform: getComputedStyle(element).transform
+      transform: getComputedStyle(element).transform === 'none' ? 'translateY(0px) scale(1)' : getComputedStyle(element).transform
     } : null
     previous?.animation?.cancel()
     const state = { open, animation: null }
@@ -24,10 +24,8 @@
 
     element.dataset.navSurfaceState = open ? 'open' : 'closing'
     element.hidden = false
-    const base = getComputedStyle(element).transform
-    const resting = base === 'none' ? '' : base
-    const end = { opacity: '1', transform: `${resting} translateY(0px)` }
-    const start = { opacity: '0', transform: `${resting} translateY(-6px)` }
+    const end = { opacity: '1', transform: 'translateY(0px) scale(1)' }
+    const start = { opacity: '0', transform: 'translateY(-6px) scale(0.985)' }
     const finish = () => {
       if (states.get(element) !== state) return
       element.hidden = !open
@@ -37,7 +35,7 @@
     }
     if (reducedMotion.matches || !element.animate) { finish(); return }
     state.animation = element.animate(open ? [current || start, end] : [current || end, start], {
-      duration: 200,
+      duration: open ? 200 : 160,
       easing: 'cubic-bezier(.2, .8, .2, 1)',
       fill: 'both'
     })

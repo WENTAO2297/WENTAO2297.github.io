@@ -9,8 +9,8 @@
   const root = document.documentElement
   const nav = document.querySelector('#page-header #nav')
   const menuSurface = nav?.querySelector('.capsule-menu-surface')
-  const morphEnterThreshold = 88
-  const morphExitThreshold = 64
+  const morphEnterThreshold = 68
+  const morphExitThreshold = 40
   const hideThreshold = 150
   const colors = Object.freeze({
     pink: { accent: '#f3b6df', border: 'rgba(243, 182, 223, .8)', glow: 'rgba(243, 182, 223, .35)' },
@@ -19,14 +19,22 @@
     mint: { accent: '#83e6c4', border: 'rgba(131, 230, 196, .8)', glow: 'rgba(131, 230, 196, .34)' }
   })
   let indicatorFrame = 0
+  let indicatorReadyFrame = 0
   let indicatorHideTimer = null
   let pendingIndicator = null
+  let hoveredItem = null
+  let navigatingItem = null
+  let navigatingResetTimer = null
   let indicatorVisible = false
+  let lastIndicatorLeft = null
+  let lastIndicatorTop = null
+  let lastIndicatorWidth = null
+  let lastIndicatorHeight = null
   let scrollFrame = 0
-  let spotlightFrame = 0
-  let latestSpotlightPoint = null
   let lastScrollTop = 0
   let scrollTravel = 0
+  let spotlightFrame = 0
+  let latestSpotlightPoint = null
   let resizeFrame = 0
   const groupCloseTimers = new WeakMap()
 
@@ -79,13 +87,10 @@
       } else {
         window.clearTimeout(materialFinishTimer)
         root.classList.add('site-material-transitioning')
-        // Every native backdrop follows this inherited clock. Reading its
-        // current value also preserves continuity when a click reverses it.
         const style = getComputedStyle(root)
         style.getPropertyValue('--site-material-progress')
         const duration = parseFloat(style.getPropertyValue('--site-material-duration')) || 350
         root.dataset.siteMaterial = material
-        // Covers a suppressed transitionend, page restore or hidden tab.
         materialFinishTimer = window.setTimeout(finishMaterialTransition, duration + 80)
       }
     }
@@ -95,41 +100,71 @@
     }
   }
 
-  const placeIndicator = target => {
+  const getActiveMenuItem = () => menuSurface?.querySelector('.menus_items > .menus_item > .site-page.active') || null
+
+  const placeIndicator = (target, hovering = false, animate = indicatorVisible) => {
     if (!menuSurface || !target || target.offsetParent === null) {
+      if (indicatorReadyFrame) cancelAnimationFrame(indicatorReadyFrame)
+      indicatorReadyFrame = 0
+      menuSurface?.classList.remove('capsule-indicator-hovering', 'capsule-indicator-moving')
       menuSurface?.style.setProperty('--capsule-indicator-opacity', '0')
       indicatorVisible = false
+      lastIndicatorLeft = null
+      lastIndicatorTop = null
+      lastIndicatorWidth = null
+      lastIndicatorHeight = null
       return
     }
     const surface = menuSurface.getBoundingClientRect()
     const item = target.getBoundingClientRect()
-    // A hidden highlight appears at its target; only a visible highlight slides.
-    menuSurface.classList.toggle('capsule-indicator-moving', indicatorVisible)
-    menuSurface.style.setProperty('--capsule-indicator-left', `${item.left - surface.left - menuSurface.clientLeft}px`)
-    menuSurface.style.setProperty('--capsule-indicator-top', `${item.top - surface.top - menuSurface.clientTop}px`)
-    menuSurface.style.setProperty('--capsule-indicator-width', `${item.width}px`)
-    menuSurface.style.setProperty('--capsule-indicator-height', `${item.height}px`)
-    menuSurface.style.setProperty('--capsule-indicator-opacity', '1')
-    indicatorVisible = true
+    const left = Math.round((item.left - surface.left - menuSurface.clientLeft) * 2) / 2
+    const top = Math.round((item.top - surface.top - menuSurface.clientTop) * 2) / 2
+    const width = Math.round(item.width * 2) / 2
+    const height = Math.round(item.height * 2) / 2
+
+    if (!animate) {
+      menuSurface.classList.remove('capsule-indicator-moving')
+    } else if (!menuSurface.classList.contains('capsule-indicator-moving')) {
+      menuSurface.classList.add('capsule-indicator-moving')
+    }
+    menuSurface.classList.toggle('capsule-indicator-hovering', hovering)
+    if (left !== lastIndicatorLeft) {
+      menuSurface.style.setProperty('--capsule-indicator-left', `${left}px`)
+      lastIndicatorLeft = left
+    }
+    if (top !== lastIndicatorTop) {
+      menuSurface.style.setProperty('--capsule-indicator-top', `${top}px`)
+      lastIndicatorTop = top
+    }
+    if (width !== lastIndicatorWidth) {
+      menuSurface.style.setProperty('--capsule-indicator-width', `${width}px`)
+      lastIndicatorWidth = width
+    }
+    if (height !== lastIndicatorHeight) {
+      menuSurface.style.setProperty('--capsule-indicator-height', `${height}px`)
+      lastIndicatorHeight = height
+    }
+    if (!indicatorVisible) {
+      menuSurface.style.setProperty('--capsule-indicator-opacity', '1')
+      indicatorVisible = true
+    }
+
+    if (!animate) {
+      if (indicatorReadyFrame) cancelAnimationFrame(indicatorReadyFrame)
+      indicatorReadyFrame = requestAnimationFrame(() => {
+        indicatorReadyFrame = 0
+        if (indicatorVisible) menuSurface.classList.add('capsule-indicator-moving')
+      })
+    }
   }
 
-  const queueIndicator = target => {
-    pendingIndicator = target
+  const queueIndicator = (target, hovering = false) => {
+    pendingIndicator = { target, hovering }
     if (indicatorFrame) return
     indicatorFrame = requestAnimationFrame(() => {
       indicatorFrame = 0
-      if (pendingIndicator) placeIndicator(pendingIndicator)
+      if (pendingIndicator) placeIndicator(pendingIndicator.target, pendingIndicator.hovering, indicatorVisible)
     })
-  }
-
-  const hideIndicator = () => {
-    if (indicatorHideTimer !== null) window.clearTimeout(indicatorHideTimer)
-    indicatorHideTimer = null
-    if (indicatorFrame) cancelAnimationFrame(indicatorFrame)
-    indicatorFrame = 0
-    pendingIndicator = null
-    indicatorVisible = false
-    menuSurface?.style.setProperty('--capsule-indicator-opacity', '0')
   }
 
   const cancelIndicatorHide = () => {
@@ -137,65 +172,76 @@
     indicatorHideTimer = null
   }
 
-  const scheduleIndicatorHide = delay => {
+  const restoreActiveIndicator = (animate = indicatorVisible) => {
     cancelIndicatorHide()
-    indicatorHideTimer = window.setTimeout(hideIndicator, delay)
+    if (indicatorFrame) cancelAnimationFrame(indicatorFrame)
+    indicatorFrame = 0
+    hoveredItem = null
+    pendingIndicator = null
+    if (navigatingItem?.isConnected) {
+      placeIndicator(navigatingItem, false, animate)
+      return
+    }
+    const active = getActiveMenuItem()
+    if (active && active.offsetParent !== null) {
+      placeIndicator(active, false, animate)
+    } else {
+      menuSurface?.classList.remove('capsule-indicator-hovering', 'capsule-indicator-moving')
+      menuSurface?.style.setProperty('--capsule-indicator-opacity', '0')
+      indicatorVisible = false
+      lastIndicatorLeft = null
+      lastIndicatorWidth = null
+    }
+  }
+
+  const scheduleIndicatorRestore = delay => {
+    if (navigatingItem) return
+    cancelIndicatorHide()
+    indicatorHideTimer = window.setTimeout(() => {
+      indicatorHideTimer = null
+      if (!navigatingItem) restoreActiveIndicator(true)
+    }, delay)
   }
 
   const getScrollTop = () => window.pageYOffset || document.documentElement.scrollTop || 0
 
-  const getHeroBoundary = () => {
-    const header = document.getElementById('page-header')
-    return header?.offsetHeight || 0
-  }
-
-  // Keep the same grid throughout the morph; measure existing content without clones.
   const updateMorphedWidth = () => {
     nav.classList.toggle('hide-menu', window.innerWidth <= 1240)
-    // Expanded width is shared CSS across pages; only intrinsic compact content
-    // needs measuring. PJAX no longer retargets the bar to a page-specific grid.
-    if (window.innerWidth <= 768 && nav.classList.contains('capsule-search-open')) return
-    const brand = nav.querySelector('#blog-info')
-    const tools = nav.querySelector('.capsule-tools')
-    const brandWidth = brand ? Math.max(0, ...[...brand.children].map(item => item.offsetWidth)) : 0
-    const toolWidth = tools?.offsetWidth || 0
-    const menuWidth = menuSurface?.offsetWidth || 0
-    const narrow = window.innerWidth <= 1240
-    const width = narrow
-      ? brandWidth + toolWidth + menuWidth + (window.innerWidth <= 768 ? 26 : 66)
-      : Math.max(brandWidth, toolWidth) * 2 + menuWidth + 66
-    nav.style.setProperty('--capsule-compact-width', `${Math.ceil(width)}px`)
   }
 
   const setMorphed = shouldMorph => {
     if (shouldMorph === nav.classList.contains('capsule-morphed')) return
+    if (shouldMorph && nav.classList.contains('capsule-has-reading-context')) {
+      window.SiteNavProfile?.close?.()
+    }
     nav.classList.toggle('capsule-morphed', shouldMorph)
-    // Morphing only changes the outer box. Its content widths are already
-    // tracked by ResizeObserver; measuring again here forces layout mid-transition.
+    alignDropdownPanels()
   }
 
   const updateScrollState = () => {
     const scrollTop = Math.max(0, getScrollTop())
     const direction = scrollTop - lastScrollTop
-    const overHero = scrollTop < getHeroBoundary()
-    const pinned = nav.classList.contains('capsule-search-open')
+    const pinned = root.classList.contains('mobile-toc-open')
+      || nav.classList.contains('capsule-search-open')
       || nav.classList.contains('capsule-profile-open')
+      || nav.matches(':hover')
       || Boolean(nav.querySelector('[data-nav-surface-state="closing"]'))
       || Boolean(menuSurface?.querySelector('.menus_item.is-open'))
       || Boolean(nav.querySelector(':focus-visible'))
       || nav.querySelector('[data-capsule-palette]')?.getAttribute('aria-expanded') === 'true'
+      || nav.querySelector('[data-dock-music-toggle]')?.getAttribute('aria-expanded') === 'true'
 
-    // Ignore tiny reversals and use separate enter/exit thresholds to prevent flicker.
     if (direction && Math.sign(direction) !== Math.sign(scrollTravel)) scrollTravel = 0
     scrollTravel += direction
-    if (scrollTop <= morphExitThreshold || overHero || pinned) {
+    if (scrollTop <= hideThreshold || pinned) {
       nav.classList.remove('capsule-scroll-hidden')
       scrollTravel = 0
     } else if (scrollTravel < -10) {
       nav.classList.remove('capsule-scroll-hidden')
       scrollTravel = 0
-    } else if (scrollTravel > 10 && scrollTop > hideThreshold) {
+    } else if (scrollTravel > 12 && scrollTop > hideThreshold) {
       nav.classList.add('capsule-scroll-hidden')
+      clearSpotlight()
       scrollTravel = 0
     }
 
@@ -213,23 +259,30 @@
   }
 
   const alignDropdownPanels = () => {
-    const hosts = [...nav.querySelectorAll('.menus_item:has(> .menus_item_child), .capsule-palette')].filter(host => {
-      const panel = host.querySelector(':scope > .menus_item_child, :scope > .capsule-palette__options')
+    const hosts = [...nav.querySelectorAll('.menus_item:has(> .menus_item_child), .capsule-palette, .capsule-music')].filter(host => {
+      const panel = host.querySelector(':scope > .menus_item_child, :scope > .capsule-palette__options, :scope > .capsule-music__panel')
       return panel && !panel.hidden && ['open', 'closing'].includes(panel.dataset.navSurfaceState)
         && host.offsetParent !== null
     })
-    // Closed menus need no geometry work during the capsule's scroll morph.
     if (!hosts.length) return
     const bottom = nav.getBoundingClientRect().bottom
-    // Read every visible host first, then write, to avoid repeated forced layouts.
     const positions = hosts.map(host => {
       const rect = host.getBoundingClientRect()
-      return { host, top: bottom - rect.top - host.clientTop, bridge: Math.max(0, bottom - rect.bottom) + 2 }
+      return { host, top: bottom - rect.top - host.clientTop + 8, bridge: Math.max(0, bottom - rect.bottom) + 12 }
     })
     positions.forEach(({ host, top, bridge }) => {
       setStyleIfChanged(host, '--capsule-panel-top', `${top}px`)
       setStyleIfChanged(host, '--capsule-panel-bridge', `${bridge}px`)
     })
+  }
+
+  const syncIndicatorGeometry = (animate = false) => {
+    const target = navigatingItem?.isConnected
+      ? { target: navigatingItem, hovering: false }
+      : pendingIndicator?.target?.isConnected
+        ? pendingIndicator
+        : (hoveredItem?.isConnected ? { target: hoveredItem, hovering: true } : { target: getActiveMenuItem(), hovering: false })
+    if (target.target?.isConnected) placeIndicator(target.target, target.hovering, animate)
   }
 
   const queueResize = () => {
@@ -238,7 +291,7 @@
       resizeFrame = 0
       updateMorphedWidth()
       alignDropdownPanels()
-      if (pendingIndicator?.isConnected) placeIndicator(pendingIndicator)
+      syncIndicatorGeometry(false)
     })
   }
 
@@ -270,43 +323,54 @@
     nav.classList.remove('capsule-spotlight')
   }
 
-  const player = () => {
-    const players = Array.isArray(window.aplayers) ? window.aplayers : []
-    const active = players.find(item => item?.container?.isConnected && !item.options?.fixed)
-      || players.find(item => item?.container?.isConnected)
-    const element = active?.container || nav.querySelector('.aplayer') || document.querySelector('.aplayer')
-    return element ? { api: active, element } : null
-  }
-
-  const syncPlayer = () => {
-    const available = Boolean(player())
-    const music = nav.querySelector('[data-capsule-music]')
-    const play = nav.querySelector('[data-capsule-play]')
-    if (!music || !play) return
-    music.hidden = !available
-    play.hidden = !available
-    if (available) {
-      const isPlaying = player()?.api?.paused === false
-      play.setAttribute('aria-label', isPlaying ? '暂停音乐' : '播放音乐')
-      play.title = isPlaying ? '暂停' : '播放'
-      play.innerHTML = `<i class="fas ${isPlaying ? 'fa-pause' : 'fa-play'}" aria-hidden="true"></i>`
-    }
-  }
-
-  const syncThemeButton = () => {
-    const theme = nav.querySelector('[data-capsule-theme]')
-    if (!theme) return
-    const dark = root.dataset.theme === 'dark'
-    theme.innerHTML = `<i class="fas ${dark ? 'fa-sun' : 'fa-moon'} capsule-theme-icon" aria-hidden="true"></i>`
-    theme.title = dark ? '切换到浅色模式' : '切换到深色模式'
-    theme.setAttribute('aria-label', theme.title)
-  }
-
   const closePalette = () => {
     const toggle = nav.querySelector('[data-capsule-palette]')
     const options = nav.querySelector('#capsule-palette-options')
     window.SiteNavSurfaceMotion?.setOpen?.(options, false)
     toggle?.setAttribute('aria-expanded', 'false')
+  }
+
+  const closeMusic = () => {
+    const musicRoot = nav.querySelector('#dock-music-player')
+    const toggle = nav.querySelector('[data-dock-music-toggle]')
+    const panel = nav.querySelector('#dock-music-panel')
+    if (!musicRoot || !panel) return
+    musicRoot.classList.remove('is-open')
+    window.SiteNavSurfaceMotion?.setOpen?.(panel, false)
+    toggle?.setAttribute('aria-expanded', 'false')
+  }
+
+  const toggleMusicPanel = () => {
+    const musicRoot = nav.querySelector('#dock-music-player')
+    const toggle = nav.querySelector('[data-dock-music-toggle]')
+    const panel = nav.querySelector('#dock-music-panel')
+    if (!musicRoot || !toggle || !panel) return
+    const open = toggle.getAttribute('aria-expanded') !== 'true'
+    if (open) {
+      nav.classList.remove('capsule-scroll-hidden')
+      closeSearch()
+      closePalette()
+      closeGroups()
+      window.SiteNavProfile?.close?.()
+    }
+    musicRoot.classList.toggle('is-open', open)
+    window.SiteNavSurfaceMotion?.setOpen?.(panel, open)
+    toggle.setAttribute('aria-expanded', String(open))
+    if (open) alignDropdownPanels()
+  }
+
+  const toggleMusicPlay = () => {
+    const musicRoot = nav.querySelector('#dock-music-player')
+    if (!musicRoot) return
+    const nextPlaying = musicRoot.dataset.playing !== 'true'
+    musicRoot.dataset.playing = String(nextPlaying)
+    musicRoot.querySelectorAll('[data-dock-music-play]').forEach(el => {
+      el.setAttribute('aria-pressed', String(nextPlaying))
+    })
+    const status = musicRoot.querySelector('[data-dock-music-status]')
+    const btnLabel = musicRoot.querySelector('[data-dock-music-btn-label]')
+    if (status) status.textContent = nextPlaying ? '黑胶旋转中' : '待接入音源'
+    if (btnLabel) btnLabel.textContent = nextPlaying ? '暂停' : '试转黑胶'
   }
 
   const closeSearch = (restoreFocus = false) => {
@@ -317,7 +381,6 @@
     trigger?.setAttribute('aria-expanded', 'false')
     window.closeHomeDashboardSearchResults?.()
     if (restoreFocus) trigger?.focus({ preventScroll: true })
-    queueResize()
   }
 
   const setGroupOpen = (item, open) => {
@@ -328,7 +391,10 @@
     const trigger = item.querySelector(':scope > .group')
     trigger?.classList.toggle('hide', !open)
     trigger?.setAttribute('aria-expanded', String(open))
-    if (open) alignDropdownPanels()
+    if (open) {
+      nav.classList.remove('capsule-scroll-hidden')
+      alignDropdownPanels()
+    }
   }
   const closeGroups = except => {
     menuSurface?.querySelectorAll('.menus_item').forEach(item => {
@@ -336,72 +402,122 @@
     })
   }
 
+  const clearNavigatingLock = () => {
+    navigatingItem = null
+    if (navigatingResetTimer !== null) {
+      window.clearTimeout(navigatingResetTimer)
+      navigatingResetTimer = null
+    }
+  }
+
+  const normalizeRoutePath = rawPath => String(rawPath || '').replace(/\/index\.html$/, '/').replace(/\/+$/, '') || '/'
+
   const refresh = () => {
     if (scrollFrame) cancelAnimationFrame(scrollFrame)
     scrollFrame = 0
     scrollTravel = 0
+    clearNavigatingLock()
     lastScrollTop = getScrollTop()
-    hideIndicator()
-    syncPlayer()
-    syncThemeButton()
     syncMaterial()
     updateMorphedWidth()
     alignDropdownPanels()
+    restoreActiveIndicator(indicatorVisible)
     nav.classList.remove('capsule-scroll-hidden')
     updateScrollState()
   }
 
-  let savedAccent = 'pink'
-  try { savedAccent = localStorage.getItem('site-capsule-accent') || savedAccent } catch {}
-  setAccent(savedAccent)
+  if (nav.querySelector('.capsule-palette')) {
+    let savedAccent = 'pink'
+    try { savedAccent = localStorage.getItem('site-capsule-accent') || savedAccent } catch {}
+    setAccent(savedAccent)
+  }
   refresh()
+  document.fonts?.ready?.then(() => {
+    if (!hoveredItem && !navigatingItem) restoreActiveIndicator(false)
+  })
+  if (typeof ResizeObserver === 'function' && menuSurface) {
+    new ResizeObserver(() => {
+      if (!hoveredItem && !navigatingItem) restoreActiveIndicator(false)
+    }).observe(menuSurface)
+  }
 
   menuSurface?.addEventListener('pointerover', event => {
-    const item = event.target instanceof Element && event.target.closest('.menus_items > .menus_item > .site-page')
-    if (item) {
+    if (navigatingItem) return
+    const menuItem = event.target instanceof Element ? event.target.closest('.menus_items > .menus_item') : null
+    const trigger = menuItem?.querySelector(':scope > .site-page')
+    if (trigger) {
       cancelIndicatorHide()
-      queueIndicator(item)
+      if (trigger !== hoveredItem || !menuSurface.classList.contains('capsule-indicator-hovering')) {
+        hoveredItem = trigger
+        queueIndicator(trigger, true)
+      }
     }
   })
-  menuSurface?.addEventListener('pointerout', event => {
-    const item = event.target instanceof Element && event.target.closest('.menus_items > .menus_item > .site-page')
-    const nextItem = event.relatedTarget instanceof Element && event.relatedTarget.closest('.menus_items > .menus_item > .site-page')
-    if (item && item !== nextItem && !item.parentElement.contains(event.relatedTarget)) scheduleIndicatorHide(100)
+  menuSurface?.addEventListener('pointerleave', () => scheduleIndicatorRestore(90))
+  menuSurface?.addEventListener('click', event => {
+    const link = event.target instanceof Element ? event.target.closest('a.site-page[href]') : null
+    if (!link || link.target === '_blank' || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+    try {
+      const targetUrl = new URL(link.href, window.location.href)
+      if (targetUrl.origin !== window.location.origin) return
+      if (normalizeRoutePath(targetUrl.pathname) === normalizeRoutePath(window.location.pathname)) return
+    } catch {
+      return
+    }
+    const topTrigger = link.closest('.menus_items > .menus_item')?.querySelector(':scope > .site-page')
+    if (topTrigger) {
+      cancelIndicatorHide()
+      clearNavigatingLock()
+      navigatingItem = topTrigger
+      hoveredItem = null
+      pendingIndicator = null
+      placeIndicator(topTrigger, false, true)
+      navigatingResetTimer = window.setTimeout(clearNavigatingLock, 1500)
+    }
   })
-  menuSurface?.addEventListener('pointerleave', () => scheduleIndicatorHide(150))
   menuSurface?.addEventListener('focusin', event => {
     const item = event.target instanceof Element && event.target.closest('.menus_items > .menus_item > .site-page')
     if (item) {
       cancelIndicatorHide()
-      queueIndicator(item)
+      hoveredItem = item
+      queueIndicator(item, true)
     }
   })
   menuSurface?.addEventListener('focusout', () => requestAnimationFrame(() => {
-    if (!menuSurface.contains(document.activeElement)) hideIndicator()
+    if (!menuSurface.contains(document.activeElement)) restoreActiveIndicator(true)
   }))
 
   nav.addEventListener('mousemove', queueSpotlightUpdate, { passive: true })
   nav.addEventListener('mouseleave', clearSpotlight)
+  nav.addEventListener('transitionend', event => {
+    if (event.target === nav && (event.propertyName === 'height' || event.propertyName === 'transform')) {
+      alignDropdownPanels()
+    }
+  })
   window.addEventListener('scroll', queueScrollUpdate, { passive: true })
   window.addEventListener('resize', queueResize, { passive: true })
-  const contentObserver = new ResizeObserver(queueResize)
-  // Follow the capsule's actual animated height, rather than a trigger's fixed gap.
-  const navGeometryObserver = new ResizeObserver(alignDropdownPanels)
-  navGeometryObserver.observe(nav)
-  if (menuSurface) contentObserver.observe(menuSurface)
-  const capsuleTools = nav.querySelector('.capsule-tools')
-  if (capsuleTools) contentObserver.observe(capsuleTools)
-  nav.querySelectorAll('#blog-info > a').forEach(item => contentObserver.observe(item))
-  document.fonts?.ready.then(queueResize)
-  nav.addEventListener('transitionend', event => {
-    if (event.target === nav && pendingIndicator) placeIndicator(pendingIndicator)
-  })
+
+  // Observe ONLY menuSurface width changes (never #nav transitions or .capsule-tools)
+  // so opening search/popovers or scrolling never cancels an active indicator glide.
+  if (menuSurface) {
+    let lastMenuWidth = menuSurface.offsetWidth
+    const menuObserver = new ResizeObserver(() => {
+      const nextWidth = menuSurface.offsetWidth
+      if (Math.abs(nextWidth - lastMenuWidth) > 1) {
+        lastMenuWidth = nextWidth
+        syncIndicatorGeometry(false)
+      }
+    })
+    menuObserver.observe(menuSurface)
+  }
+  document.fonts?.ready.then(() => syncIndicatorGeometry(false))
 
   nav.querySelector('#capsule-search-input')?.addEventListener('focus', () => {
     nav.classList.add('capsule-search-open')
     nav.classList.remove('capsule-scroll-hidden')
     nav.querySelector('[data-capsule-search]')?.setAttribute('aria-expanded', 'true')
     closePalette()
+    closeMusic()
     closeGroups()
   })
   nav.querySelector('#capsule-search-panel')?.addEventListener('focusout', () => requestAnimationFrame(() => {
@@ -414,6 +530,8 @@
     item.addEventListener('pointerenter', event => {
       if (event.pointerType === 'touch') return
       closeSearch()
+      closePalette()
+      closeMusic()
       closeGroups(item)
       setGroupOpen(item, true)
     })
@@ -421,7 +539,7 @@
       clearTimeout(groupCloseTimers.get(item))
       groupCloseTimers.set(item, setTimeout(() => {
         if (!item.matches(':hover') && !item.contains(document.activeElement)) setGroupOpen(item, false)
-      }, 280))
+      }, 240))
     })
     item.addEventListener('focusout', () => requestAnimationFrame(() => {
       if (!item.contains(document.activeElement)) setGroupOpen(item, false)
@@ -456,6 +574,7 @@
       nav.classList.remove('capsule-scroll-hidden')
       search.setAttribute('aria-expanded', 'true')
       closePalette()
+      closeMusic()
       closeGroups()
       nav.querySelector('#capsule-search-input').focus({ preventScroll: true })
       return
@@ -465,26 +584,45 @@
     if (group) {
       const item = group.parentElement
       const open = !item.classList.contains('is-open')
+      closeMusic()
+      closePalette()
       closeGroups(item)
       setGroupOpen(item, open)
       return
     }
 
-    const theme = event.target.closest('[data-capsule-theme]')
-    if (theme) {
-      document.getElementById('darkmode')?.click()
-      requestAnimationFrame(syncThemeButton)
+    const musicToggle = event.target.closest('[data-dock-music-toggle]')
+    if (musicToggle) {
+      toggleMusicPanel()
+      return
+    }
+
+    const musicClose = event.target.closest('[data-dock-music-close]')
+    if (musicClose) {
+      closeMusic()
+      nav.querySelector('[data-dock-music-toggle]')?.focus({ preventScroll: true })
+      return
+    }
+
+    const musicPlay = event.target.closest('[data-dock-music-play]')
+    if (musicPlay) {
+      toggleMusicPlay()
       return
     }
 
     const palette = event.target.closest('[data-capsule-palette]')
     if (palette) {
       closeSearch()
+      closeMusic()
+      closeGroups()
       const options = nav.querySelector('#capsule-palette-options')
       const open = palette.getAttribute('aria-expanded') !== 'true'
       window.SiteNavSurfaceMotion?.setOpen?.(options, open)
       palette.setAttribute('aria-expanded', String(open))
-      if (open) alignDropdownPanels()
+      if (open) {
+        nav.classList.remove('capsule-scroll-hidden')
+        alignDropdownPanels()
+      }
       return
     }
 
@@ -501,33 +639,24 @@
       setMaterial(root.dataset.siteMaterial === 'transparent' ? 'frosted' : 'transparent')
       return
     }
-
-    const music = event.target.closest('[data-capsule-music]')
-    if (music) {
-      const found = player()
-      found?.element.querySelector('.aplayer-icon-menu')?.click()
-      return
-    }
-
-    const play = event.target.closest('[data-capsule-play]')
-    if (play) {
-      const found = player()
-      if (found?.api) {
-        if (found.api.paused) found.api.play()
-        else found.api.pause()
-      } else {
-        found?.element.querySelector('.aplayer-pic')?.click()
-      }
-      requestAnimationFrame(syncPlayer)
-    }
   })
 
   document.addEventListener('pointerdown', event => {
     if (!event.target.closest('.capsule-palette')) closePalette()
+    if (!event.target.closest('.capsule-music')) closeMusic()
     if (!isWithinSearch(event.target)) closeSearch()
     if (!event.target.closest('.capsule-menu-surface')) closeGroups()
   })
   document.addEventListener('keydown', event => {
+    const activeTarget = event.target instanceof HTMLElement ? event.target : null
+    if (
+      activeTarget?.matches('[data-dock-music-play][role="button"]')
+      && (event.key === 'Enter' || event.key === ' ')
+    ) {
+      event.preventDefault()
+      toggleMusicPlay()
+      return
+    }
     if (event.key !== 'Escape') return
     const palette = nav.querySelector('[data-capsule-palette]')
     const paletteWasOpen = palette?.getAttribute('aria-expanded') === 'true'
@@ -536,6 +665,13 @@
       event.preventDefault()
       palette?.focus({ preventScroll: true })
     }
+    const musicToggle = nav.querySelector('[data-dock-music-toggle]')
+    const musicWasOpen = musicToggle?.getAttribute('aria-expanded') === 'true'
+    closeMusic()
+    if (musicWasOpen) {
+      event.preventDefault()
+      musicToggle?.focus({ preventScroll: true })
+    }
     if (nav.classList.contains('capsule-search-open')) closeSearch(true)
     const openGroup = menuSurface?.querySelector('.menus_item.is-open')
     if (openGroup) { closeGroups(); openGroup.querySelector('.group')?.focus() }
@@ -543,19 +679,23 @@
   document.addEventListener('site:nav-surface-open', event => {
     if (event.detail?.source !== 'profile') return
     closePalette()
+    closeMusic()
     closeSearch()
     closeGroups()
   })
-  new MutationObserver(syncThemeButton).observe(root, { attributes: true, attributeFilter: ['data-theme'] })
   document.addEventListener('pjax:send', () => {
     finishMaterialTransition()
+    cancelIndicatorHide()
+    hoveredItem = null
+    pendingIndicator = null
     closeSearch()
     closePalette()
+    closeMusic()
     closeGroups()
-    hideIndicator()
     clearSpotlight()
   })
   document.addEventListener('pjax:complete', refresh)
+  document.addEventListener('pjax:error', refresh)
   window.addEventListener('pageshow', refresh)
   window.addEventListener('pagehide', finishMaterialTransition)
   document.addEventListener('visibilitychange', () => {
@@ -564,6 +704,5 @@
   window.addEventListener('storage', event => {
     if (event.key === 'site-material' || event.key === null) setMaterial(event.newValue, false)
   })
-  window.addEventListener('aplayer:loaded', syncPlayer)
-  window.SiteNavCapsule = Object.freeze({ refresh })
+  window.SiteNavCapsule = Object.freeze({ refresh, updateMorphedWidth, restoreActiveIndicator })
 })()

@@ -13,9 +13,7 @@
   const itemPendingClass = 'page-motion-item-pending'
   const itemPrerenderClass = 'page-motion-item-prerender'
   const itemVisibleClass = 'page-motion-item-visible'
-  const memorableMomentsRestoreClass = 'is-restoring-memorable-moments'
-  const memorableMomentsRestoreStorageKey = 'memorable-moments:return'
-  const memorableMomentsRestoreMaxAge = 30 * 60 * 1000
+  let enteredViaRouter = false
   const runtime = {
     container: null,
     frames: new Set(),
@@ -29,24 +27,6 @@
   const queryAll = (scope, selector) => scope ? Array.from(scope.querySelectorAll(selector)) : []
 
   const getCurrentContainer = () => document.getElementById('content-inner')
-
-  const hasPendingMemorableMomentsRestore = () => {
-    try {
-      const state = JSON.parse(window.sessionStorage.getItem(memorableMomentsRestoreStorageKey) || 'null')
-      const savedAt = Number(state?.savedAt)
-      return state?.pending === true
-        && Number.isFinite(savedAt)
-        && Date.now() - savedAt <= memorableMomentsRestoreMaxAge
-    } catch {
-      return false
-    }
-  }
-
-  const shouldSkipMemorableMomentsRestore = container => Boolean(
-    container?.querySelector('.memorable-moments')
-      && (document.documentElement.classList.contains(memorableMomentsRestoreClass)
-        || hasPendingMemorableMomentsRestore())
-  )
 
   const isHidden = element => Boolean(element.closest('[hidden]'))
 
@@ -320,16 +300,14 @@
   }
 
   const init = async () => {
+    // The route transition already reveals incoming content. Reserve the staged
+    // first-load entrance for direct visits, so it cannot translate the new snapshot.
+    if (enteredViaRouter || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return false
     const container = getCurrentContainer()
     if (!container) return false
 
-    if (shouldSkipMemorableMomentsRestore(container)) {
-      cleanup()
-      clearContainerState(container)
-      return false
-    }
-
-    if (container.querySelector('#home-dashboard')) {
+    // The home cover and the photo layouts render their own first frame.
+    if (container.querySelector('#home-dashboard, .memorable-moments, [data-page="memorable-moment-detail"]')) {
       cleanup()
       clearContainerState(container)
       return false
@@ -384,6 +362,7 @@
 
   if (!window.pageMotionPjaxBound) {
     window.pageMotionPjaxBound = true
+    document.addEventListener('astro:before-swap', () => { enteredViaRouter = true }, { once: true })
     document.addEventListener('pjax:send', cleanup)
     document.addEventListener('pjax:complete', () => init())
     document.addEventListener('pjax:error', cleanup)

@@ -305,14 +305,14 @@
   const slotCount = () => {
     if (window.innerWidth <= 430) return 2
     if (window.innerWidth <= 900) return 3
-    if (window.innerWidth >= 1360) return 5
+    if (window.innerWidth >= 1360) return 6
     return 4
   }
 
   const slotIsAvailable = slot => runtime.slots.indexOf(slot) >= 0 && runtime.slots.indexOf(slot) < slotCount()
 
   // Keep layout units in the returned settings so placement math reads like a geometry contract.
-  const layoutSettings = () => {
+  const layoutSettings = stageRect => {
     if (window.innerWidth <= 430) {
       return {
         marginPx: 12,
@@ -358,25 +358,29 @@
         squareHeightPx: 310
       }
     }
+    // Size each print from its share of the actual desktop canvas. The collision
+    // margin is applied on both prints, in addition to their rotated bounds.
+    const areaPerSlot = stageRect.width * stageRect.height / slotCount()
+    const printWidth = Math.min(Math.sqrt(areaPerSlot) * 0.75, stageRect.height * 0.42)
     return {
-      marginPx: window.innerWidth >= 1360 ? 32 : 28,
-      collisionGapPx: window.innerWidth >= 1360 ? 28 : 26,
-      rotationPaddingPx: 14,
+      marginPx: 22,
+      collisionGapPx: 9,
+      rotationPaddingPx: 4,
       rotationLimitDeg: 1.8,
-      minDepartureDistancePx: window.innerWidth >= 1360 ? 150 : 132,
-      horizontalWidthPx: window.innerWidth >= 1360 ? [340, 392] : [370, 452],
-      verticalWidthPx: window.innerWidth >= 1360 ? [248, 300] : [260, 316],
-      squareWidthPx: window.innerWidth >= 1360 ? [292, 346] : [300, 368],
-      horizontalHeightPx: 300,
-      verticalHeightPx: 390,
-      squareHeightPx: 368
+      minDepartureDistancePx: printWidth * 0.5,
+      horizontalWidthPx: [printWidth * 0.85, printWidth],
+      verticalWidthPx: [printWidth * 0.6, printWidth * 0.74],
+      squareWidthPx: [printWidth * 0.74, printWidth * 0.86],
+      horizontalHeightPx: printWidth * 0.8,
+      verticalHeightPx: printWidth,
+      squareHeightPx: printWidth * 0.94
     }
   }
 
   const getLayoutContext = () => {
     const stageRect = runtime.stage?.getBoundingClientRect()
     if (!stageRect) return null
-    const settings = layoutSettings()
+    const settings = layoutSettings(stageRect)
     const titleRect = runtime.root?.querySelector('.jinshan-memory-page__title')?.getBoundingClientRect()
     const periodRect = runtime.root?.querySelector('.jinshan-memory-page__period')?.getBoundingClientRect()
     const epilogueRect = runtime.root?.querySelector('.jinshan-memory__epilogue')?.getBoundingClientRect()
