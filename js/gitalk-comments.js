@@ -90,15 +90,15 @@
     window.blogGitalkGitHubBasicAuthGuard = true
   }
 
-  const resourceLoads = new Map()
+  // Astro can replace a pending head element with a new one bearing the same ID.
+  const resourceLoads = new WeakMap()
   const resourceTimeout = 12000
 
   const loadResource = (url, id, kind) => {
     if (!url) return Promise.resolve()
-    if (resourceLoads.has(id)) return resourceLoads.get(id)
-
     const isScript = kind === 'script'
     const existing = document.getElementById(id)
+    if (resourceLoads.has(existing)) return resourceLoads.get(existing)
     const ready = isScript
       ? typeof window.Gitalk === 'function'
       : existing && (existing.sheet || existing.dataset.gitalkResourceLoaded === 'true')
@@ -135,7 +135,7 @@
         window.clearTimeout(timer)
         element.removeEventListener('load', loaded)
         element.removeEventListener('error', failed)
-        resourceLoads.delete(id)
+        resourceLoads.delete(element)
         if (error) {
           element.remove()
           reject(error)
@@ -148,7 +148,7 @@
       element.addEventListener('error', failed)
       timer = window.setTimeout(() => finish(new Error(`加载${label}超时：${url}`)), resourceTimeout)
     })
-    resourceLoads.set(id, promise)
+    resourceLoads.set(element, promise)
     try {
       document.head.appendChild(element)
     } catch (error) {
@@ -362,12 +362,13 @@
 
     const pathname = normalizePathname(window.location.pathname)
     const pageId = createPageId(pathname)
-    if (state.container === container && state.pageId === pageId && container.dataset.gitalkInitialized === 'true') return
+    if (state.container === container && state.pageId === pageId && container.dataset.gitalkInitialized) return
 
     cleanup({ keepRetryDraft: state.retryDraft?.pageId === pageId })
     state.container = container
     state.pageId = pageId
     container.dataset.gitalkPageId = pageId
+    container.dataset.gitalkInitialized = 'pending'
     const generation = state.generation
     const config = getConfig(container)
     observeFriendlyErrors(container)
@@ -423,6 +424,7 @@
       container.dataset.gitalkInitialized = 'true'
     } catch (error) {
       if (generation !== state.generation || !container.isConnected) return
+      delete container.dataset.gitalkInitialized
       renderStatus(container, '评论组件加载失败，请稍后重试。', 'error')
       console.error('[Gitalk] initialization failed:', error)
     }
@@ -437,7 +439,7 @@
 
   if (!window.blogGitalkPjaxBound) {
     window.blogGitalkPjaxBound = true
-    document.addEventListener('pjax:send', cleanup)
+    document.addEventListener('astro:before-swap', cleanup)
     document.addEventListener('pjax:complete', init)
     document.addEventListener('pjax:error', cleanup)
   }

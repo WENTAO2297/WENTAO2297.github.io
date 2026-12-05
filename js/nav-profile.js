@@ -313,10 +313,15 @@
   }
   trigger.addEventListener('pointerdown', event => { if (event.isTrusted) touchPointer = event.pointerType === 'touch' })
   trigger.addEventListener('click', event => {
-    if (!touchPointer && !matchMedia('(hover: none)').matches) return
-    event.preventDefault()
-    event.stopPropagation()
-    isOpen() ? close() : open()
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+    // On touch the portrait opens the card; the adjacent signature is the home link.
+    if ((touchPointer || matchMedia('(hover: none)').matches) && event.target.matches('.nav-signature img')) {
+      event.preventDefault()
+      event.stopPropagation()
+      isOpen() ? close() : open()
+    } else if (isOpen()) {
+      close()
+    }
   }, true)
   trigger.addEventListener('keydown', event => {
     if (!['ArrowDown', ' '].includes(event.key)) return

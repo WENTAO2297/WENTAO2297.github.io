@@ -221,7 +221,8 @@
   const updateScrollState = () => {
     const scrollTop = Math.max(0, getScrollTop())
     const direction = scrollTop - lastScrollTop
-    const pinned = root.classList.contains('mobile-toc-open')
+    const pinned = root.hasAttribute('data-paper-transition-dir')
+      || root.classList.contains('mobile-toc-open')
       || nav.classList.contains('capsule-search-open')
       || nav.classList.contains('capsule-profile-open')
       || nav.matches(':hover')
@@ -684,6 +685,7 @@
     closeGroups()
   })
   document.addEventListener('pjax:send', () => {
+    nav.classList.remove('capsule-scroll-hidden')
     finishMaterialTransition()
     cancelIndicatorHide()
     hoveredItem = null
@@ -694,6 +696,7 @@
     closeGroups()
     clearSpotlight()
   })
+  document.addEventListener('astro:after-swap', updateScrollState)
   document.addEventListener('pjax:complete', refresh)
   document.addEventListener('pjax:error', refresh)
   window.addEventListener('pageshow', refresh)

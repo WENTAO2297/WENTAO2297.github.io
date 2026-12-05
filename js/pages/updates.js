@@ -255,16 +255,14 @@
       const positionAnchor = () => {
         if (cancelled || runtime.isDestroyed() || !root.isConnected) return
         const style = root.closest('#content-inner')?.querySelector('link[href*="/css/pages/updates.css"]')
-        const visible = !document.documentElement.matches('.pjax-content-preparing, .pjax-content-leaving')
-          && (!style || Boolean(style.sheet)) && root.dataset.ready === 'true'
+        const visible = (!style || Boolean(style.sheet)) && root.dataset.ready === 'true'
           && getComputedStyle(anchor).opacity !== '0'
         if (!visible) visibleFrames = 0
         if (!visible || ++visibleFrames < 2) {
           if (performance.now() - started < 1500) queueAnchor()
           return
         }
-        // offsetTop follows the completed lane layout, independent of the
-        // card's small entrance translate. Leave room for the fixed capsule.
+        // Measure the completed lane layout and leave room for the fixed capsule.
         let top = 0
         for (let node = anchor; node; node = node.offsetParent) top += node.offsetTop
         const navHeight = document.querySelector('#nav')?.offsetHeight || 72
@@ -293,11 +291,7 @@
     const root = document.querySelector('.updates-page')
     if (instance?.root === root) return
     destroy()
-    if (root && window.SitePageRuntime?.create) {
-      instance = create(root)
-      // Start entrance only after cards have moved into their visible desktop/mobile lanes.
-      window.PageMotion?.init()
-    }
+    if (root && window.SitePageRuntime?.create) instance = create(root)
   }
 
   window.UpdatesPage = Object.freeze({ init, destroy })

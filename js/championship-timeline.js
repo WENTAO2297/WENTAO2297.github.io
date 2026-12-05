@@ -25,17 +25,17 @@
     if (!root) return
 
     const tablist = root.querySelector('[role="tablist"]')
-    const tabs = Array.from(tablist.querySelectorAll(tabSelector))
+    const { tabs, panels, tabFromHash, showTab } = root.championSelection
     if (!tabs.length) return
     const entries = root.querySelector('.champions-entries')
-    const panels = root.querySelectorAll('[data-champion-panel]')
     const desktop = matchMedia('(min-width: 961px)')
     const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
     const runtime = window.SitePageRuntime.create({ name: 'champions-archive' })
     const pagePath = location.pathname + location.search
-    let selected = tabs[0]
+    let selected = null
     let routerState = history.state
     let revealFrame = null
+    let finishTurn = null
 
     const stopReveal = () => {
       if (revealFrame === null) return
@@ -45,7 +45,7 @@
     }
 
     // Move only the index, keeping the surrounding page and its heading stationary.
-    const revealTab = () => {
+    const revealTab = (instant = false) => {
       stopReveal()
       const rail = tablist.getBoundingClientRect()
       const tab = selected.getBoundingClientRect()
@@ -57,7 +57,7 @@
         if (tab.top < top) target += tab.top - top
         else if (tab.bottom > bottom) target += tab.bottom - bottom
         if (target === current) return
-        if (reducedMotion.matches) {
+        if (instant || reducedMotion.matches) {
           tablist.scrollTop = target
           return
         }
@@ -77,26 +77,55 @@
       }
     }
 
+    const unfurl = (previous, next, direction, scrollTop) => {
+      // Only the incoming sheet sizes the scrollport. The outgoing viewport clips
+      // its original sheet at exactly the scroll offset visible before the switch.
+      const layer = document.createElement('div')
+      layer.className = 'champions-outgoing'
+      layer.inert = true
+      layer.setAttribute('aria-hidden', 'true')
+      layer.style.setProperty('--champ-old-top', `${-scrollTop}px`)
+      previous.before(layer)
+      layer.append(previous)
+      previous.hidden = false
+      entries.dataset.champTurn = direction
+
+      const animations = [...previous.getAnimations(), ...next.getAnimations()].map(runtime.addAnimation)
+      const finish = () => {
+        // A cancelled animation's finished promise settles after a later keypress.
+        if (finishTurn !== finish) return
+        finishTurn = null
+        previous.hidden = true
+        delete entries.dataset.champTurn
+        layer.replaceWith(previous)
+        for (const animation of animations) {
+          animation.cancel()
+          runtime.removeAnimation(animation)
+        }
+      }
+      finishTurn = finish
+      Promise.allSettled(animations.map(animation => animation.finished)).then(finish)
+    }
+
     const select = tab => {
-      const slug = tab.dataset.championTab
-      const changed = selected !== tab
-      const tabFocused = tablist.contains(document.activeElement)
-      const focusedPanel = root.querySelector('[data-champion-panel]:focus-within')
+      if (selected === tab) return
+      finishTurn?.()
+      const previousIndex = tabs.indexOf(selected)
+      const nextIndex = tabs.indexOf(tab)
+      const previous = panels[previousIndex]
+      const next = panels[nextIndex]
+      const scrollTop = entries.scrollTop
+      const moveFocus = tablist.contains(document.activeElement) || previous?.contains(document.activeElement)
       selected = tab
-      for (const item of tabs) {
-        const active = item === tab
-        item.setAttribute('aria-selected', String(active))
-        item.tabIndex = active ? 0 : -1
+      showTab(tab)
+      if (moveFocus) tab.focus({ preventScroll: true })
+      if (previous && previous !== next) {
+        if (desktop.matches) entries.scrollTo({ top: 0, behavior: 'instant' })
+        if (!reducedMotion.matches && next.getAnimations) {
+          unfurl(previous, next, nextIndex > previousIndex ? 'forward' : 'back', scrollTop)
+        }
       }
-      for (const panel of panels) {
-        panel.hidden = panel.dataset.championPanel !== slug
-        panel.tabIndex = panel.hidden ? -1 : 0
-      }
-      if (changed && desktop.matches) {
-        entries.scrollTo({ top: 0, behavior: 'instant' })
-      }
-      if (tabFocused || focusedPanel?.hidden) tab.focus({ preventScroll: true })
-      revealTab()
+      revealTab(!previous)
     }
 
     const sync = () => {
@@ -105,12 +134,7 @@
       // Typing a new fragment creates a native entry with null state. Astro otherwise
       // skips that entry when returning from another page, leaving the old DOM in place.
       else if (routerState) history.replaceState({ ...routerState, scrollX, scrollY }, '')
-      const hash = location.hash.slice(1)
-      const tab = tabs.find(item => {
-        const slug = item.dataset.championTab
-        return hash === slug || hash === 'champion-' + slug || hash === 'championship-detail-title-' + slug
-      })
-      select(tab || tabs[0])
+      select(tabFromHash())
     }
 
     const activate = tab => {
@@ -126,7 +150,8 @@
 
     const setOrientation = () => {
       tablist.setAttribute('aria-orientation', desktop.matches ? 'vertical' : 'horizontal')
-      revealTab()
+      finishTurn?.()
+      if (selected) revealTab(true)
     }
 
     runtime.addListener(tablist, 'click', event => {
@@ -153,11 +178,15 @@
       activate(tabs[next])
     })
     runtime.addListener(desktop, 'change', setOrientation)
-    runtime.addListener(reducedMotion, 'change', revealTab)
+    runtime.addListener(reducedMotion, 'change', () => {
+      if (reducedMotion.matches) finishTurn?.()
+      revealTab(true)
+    })
     runtime.addListener(tablist, 'wheel', stopReveal, { passive: true })
     runtime.addListener(tablist, 'pointerdown', stopReveal, { passive: true })
     runtime.addListener(window, 'popstate', sync)
     runtime.addListener(window, 'hashchange', sync)
+    runtime.addCleanup(() => finishTurn?.())
     page = { root, runtime, sync }
     setOrientation()
     sync()
@@ -166,6 +195,7 @@
   window.ChampionshipTimeline = { init }
   app.addListener(document, 'astro:before-swap', destroy)
   app.addListener(document, 'astro:page-load', init)
+  app.addListener(window, 'pagehide', destroy)
   app.addListener(window, 'pageshow', init)
   init()
 })()

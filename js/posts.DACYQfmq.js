@@ -15,6 +15,46 @@ import rehypeStringify from 'rehype-stringify';
 import { bundledLanguages } from 'shiki';
 import 'katex/contrib/mhchem';
 
+const navMenu = [
+  { label: "主页", link: "/", icon: "fas fa-home" },
+  { label: "项目", link: "/projects/", icon: "fas fa-folder-open" },
+  {
+    label: "我的",
+    icon: "fas fa-user",
+    hide: true,
+    children: [
+      { label: "动态", link: "/updates/", icon: "fas fa-comment-dots" },
+      { label: "求学之路", link: "/study-journey/", icon: "fas fa-graduation-cap" },
+      { label: "Champions", link: "/champions/", icon: "fas fa-trophy" },
+      { label: "Memorable Moments", link: "/memorable-moments/", icon: "fas fa-camera" }
+    ]
+  },
+  {
+    label: "关于",
+    icon: "fas fa-circle-info",
+    hide: true,
+    children: [
+      { label: "关于我", link: "/about/", icon: "fas fa-user" },
+      { label: "更新日志", link: "/changelog/", icon: "fas fa-clock-rotate-left" }
+    ]
+  },
+  {
+    label: "链接",
+    icon: "fas fa-link",
+    hide: true,
+    children: [
+      { label: "GitHub", link: "https://github.com/WENTAO2297", icon: "fab fa-github", external: true },
+      { label: "阿 b 的博客", link: "https://xbzhong.cn", icon: "fas fa-blog", external: true },
+      {
+        label: "后台管理",
+        link: "https://wentao-blog-admin-production.wentao-gitalk.workers.dev/login",
+        icon: "fas fa-gear",
+        external: true
+      }
+    ]
+  }
+];
+
 const DATE_PATTERN = /^(\d{4})-(\d{1,2})-(\d{1,2})(?:[ T](\d{1,2}):(\d{1,2})(?::(\d{1,2}))?)?/;
 const pad2 = (value) => String(value).padStart(2, "0");
 function parseBeijingDate(rawValue, rawText) {
@@ -177,45 +217,7 @@ const SITE_CONFIG = {
       title: "复制邮箱"
     }
   ],
-  navMenu: [
-    { label: "主页", link: "/", icon: "fas fa-home" },
-    { label: "项目", link: "/projects/", icon: "fas fa-folder-open" },
-    {
-      label: "我的",
-      icon: "fas fa-user",
-      hide: true,
-      children: [
-        { label: "动态", link: "/updates/", icon: "fas fa-comment-dots" },
-        { label: "求学之路", link: "/study-journey/", icon: "fas fa-graduation-cap" },
-        { label: "Champions", link: "/champions/", icon: "fas fa-trophy" },
-        { label: "Memorable Moments", link: "/memorable-moments/", icon: "fas fa-camera" }
-      ]
-    },
-    {
-      label: "关于",
-      icon: "fas fa-circle-info",
-      hide: true,
-      children: [
-        { label: "关于我", link: "/about/", icon: "fas fa-user" },
-        { label: "更新日志", link: "/changelog/", icon: "fas fa-clock-rotate-left" }
-      ]
-    },
-    {
-      label: "链接",
-      icon: "fas fa-link",
-      hide: true,
-      children: [
-        { label: "GitHub", link: "https://github.com/WENTAO2297", icon: "fab fa-github", external: true },
-        { label: "阿 b 的博客", link: "https://xbzhong.cn", icon: "fas fa-blog", external: true },
-        {
-          label: "后台管理",
-          link: "https://wentao-blog-admin-production.wentao-gitalk.workers.dev/login",
-          icon: "fas fa-gear",
-          external: true
-        }
-      ]
-    }
-  ]
+  navMenu
 };
 function getSiteLastUpdated() {
   return formatShanghaiDate(/* @__PURE__ */ new Date());

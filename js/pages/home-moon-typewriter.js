@@ -51,7 +51,6 @@
     instance = { root, runtime }
 
     let timer = null
-    let readyObserver = null
     let phraseIndex = 0
     let charIndex = 0
     let phase = 'initial'
@@ -62,11 +61,6 @@
       window.clearTimeout(timer)
       runtime.removeTimer(timer)
       timer = null
-    }
-
-    const disconnectReadyObserver = () => {
-      readyObserver?.disconnect()
-      readyObserver = null
     }
 
     const schedule = (delay, fn) => {
@@ -136,7 +130,6 @@
       if (runtime.isDestroyed() || !root.isConnected) return
 
       if (motion.matches) {
-        disconnectReadyObserver()
         typed.textContent = phrases[0].join('')
         root.setAttribute('aria-label', phrases[0].join(''))
         return
@@ -147,20 +140,8 @@
         typed.textContent = ''
       }
 
-      if (!dashboard.classList.contains('home-dashboard--ready')) {
-        if (!readyObserver && typeof window.MutationObserver === 'function') {
-          readyObserver = runtime.addObserver(new window.MutationObserver(() => {
-            if (!dashboard.classList.contains('home-dashboard--ready')) return
-            disconnectReadyObserver()
-            startWhenReady()
-          }))
-          readyObserver.observe(dashboard, { attributes: true, attributeFilter: ['class'] })
-        }
-        return
-      }
-
-      disconnectReadyObserver()
-      if (document.hidden) return
+      if (document.hidden || !dashboard.classList.contains('home-dashboard--ready')
+        || dashboard.dataset.homeStage !== 'cover') return
 
       const delay = phase === 'initial'
         ? INITIAL_DELAY_MS
@@ -185,9 +166,10 @@
       preparedForReady = false
       startWhenReady()
     })
-    runtime.addCleanup(() => {
-      clearTick()
-      disconnectReadyObserver()
+    // Resume the same phrase when the cover becomes visible again.
+    runtime.addObserver(new MutationObserver(startWhenReady)).observe(dashboard, {
+      attributes: true,
+      attributeFilter: ['class', 'data-home-stage']
     })
 
     startWhenReady()
