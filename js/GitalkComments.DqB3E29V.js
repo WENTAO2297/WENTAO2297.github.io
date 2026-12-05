@@ -1,7 +1,7 @@
 import { c as createComponent, a as renderTemplate, d as addAttribute, m as maybeRenderHead } from './astro/server.28a_LnTs.js';
 import 'piccolore';
 import 'clsx';
-import { S as SITE_CONFIG } from './posts.B66htk5B.js';
+import { S as SITE_CONFIG } from './posts.CpZG1w6Z.js';
 
 var __freeze = Object.freeze;
 var __defProp = Object.defineProperty;

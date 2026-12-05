@@ -72,6 +72,7 @@
         image.loading = 'eager'
         image.decode?.().catch(() => {})
       }
+      editorial.dispatchEvent(new Event('paper:images-visible', { bubbles: true }))
     }
 
     const showStage = next => {
