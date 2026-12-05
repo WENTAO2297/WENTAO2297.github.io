@@ -36,6 +36,8 @@
     let routerState = history.state
     let revealFrame = null
     let finishTurn = null
+    let pendingSelection = null
+    const panelPhotos = panels.map(panel => Array.from(panel.querySelectorAll('.champions-cover img, .champions-mvp__photo img')))
 
     const stopReveal = () => {
       if (revealFrame === null) return
@@ -107,8 +109,7 @@
       Promise.allSettled(animations.map(animation => animation.finished)).then(finish)
     }
 
-    const select = tab => {
-      if (selected === tab) return
+    const revealPanel = tab => {
       finishTurn?.()
       const previousIndex = tabs.indexOf(selected)
       const nextIndex = tabs.indexOf(tab)
@@ -118,6 +119,7 @@
       const moveFocus = tablist.contains(document.activeElement) || previous?.contains(document.activeElement)
       selected = tab
       showTab(tab)
+      next.dispatchEvent(new Event('paper:images-visible', { bubbles: true }))
       if (moveFocus) tab.focus({ preventScroll: true })
       if (previous && previous !== next) {
         if (desktop.matches) entries.scrollTo({ top: 0, behavior: 'instant' })
@@ -126,6 +128,30 @@
         }
       }
       revealTab(!previous)
+    }
+
+    const select = async tab => {
+      if (pendingSelection?.tab === tab) return
+      pendingSelection?.controller.abort()
+      pendingSelection = null
+      if (selected === tab) return
+
+      const photos = panelPhotos[tabs.indexOf(tab)]
+      for (const photo of photos) photo.loading = 'eager'
+      const prefetch = window.SitePrefetch
+      if (selected && prefetch && photos.some(photo => !photo.complete || !photo.naturalWidth)) {
+        const controller = new AbortController()
+        pendingSelection = { tab, controller }
+        // Decode the actual elements as well as reusing the browser cache from hover.
+        const ready = Promise.all(photos.map(photo => {
+          const loaded = () => prefetch.preloadAsset(photo.src, { priority: 'high', decode: true })
+          return photo.decode ? photo.decode().catch(loaded) : loaded()
+        }))
+        await prefetch.waitForImages(ready, 180, controller.signal)
+        if (controller.signal.aborted) return
+        pendingSelection = null
+      }
+      revealPanel(tab)
     }
 
     const sync = () => {
@@ -154,6 +180,26 @@
       if (selected) revealTab(true)
     }
 
+    tabs.forEach((tab, index) => {
+      const warm = () => {
+        for (const photo of panelPhotos[index]) {
+          void window.SitePrefetch?.preloadAsset(photo.src, { priority: 'high', decode: true })
+        }
+      }
+      runtime.addListener(tab, 'pointerenter', warm)
+      runtime.addListener(tab, 'focusin', warm)
+    })
+    const idle = new AbortController()
+    const warmArchive = () => {
+      const urls = panelPhotos.flatMap((photos, index) => panels[index].hidden ? photos.map(photo => photo.src) : [])
+      window.SitePrefetch?.warmWhenIdle(urls, idle.signal)
+    }
+    if (document.readyState === 'complete') warmArchive()
+    else runtime.addListener(window, 'load', warmArchive, { once: true })
+    runtime.addCleanup(() => {
+      idle.abort()
+      pendingSelection?.controller.abort()
+    })
     runtime.addListener(tablist, 'click', event => {
       const tab = event.target.closest(tabSelector)
       if (tab) activate(tab)
@@ -175,6 +221,8 @@
         default: return
       }
       event.preventDefault()
+      // Keep repeated arrows relative to the latest request while its sheet decodes.
+      tabs[next].focus({ preventScroll: true })
       activate(tabs[next])
     })
     runtime.addListener(desktop, 'change', setOrientation)

@@ -2,8 +2,8 @@ import { b as createAstro, c as createComponent, d as addAttribute, e as renderS
 import 'piccolore';
 import 'clsx';
 /* empty css                         */
-import { r as resolveIcon, S as SITE_CONFIG, b as getPostCount, f as fullUrlFor, a as getSiteLastUpdated } from './posts.DACYQfmq.js';
-import { i as safeJsonForHtml } from './data.BAaEuX1f.js';
+import { r as resolveIcon, S as SITE_CONFIG, b as getPostCount, f as fullUrlFor, a as getSiteLastUpdated } from './posts.CQn5TkQZ.js';
+import { f as getMemorableMomentsData, h as getListedProjects, c as getHomeFeatures, a as getChampionships, g as getAboutPage, k as safeJsonForHtml } from './data.BRP6k62e.js';
 
 const $$Astro$6 = createAstro("https://wentao2297.github.io");
 const $$ClientRouter = createComponent(($$result, $$props, $$slots) => {
@@ -12,6 +12,36 @@ const $$ClientRouter = createComponent(($$result, $$props, $$slots) => {
   const { fallback = "animate" } = Astro2.props;
   return renderTemplate`<meta name="astro-view-transitions-enabled" content="true"><meta name="astro-view-transitions-fallback"${addAttribute(fallback, "content")}>${renderScript($$result, "/home/runner/work/myblog-source/myblog-source/node_modules/astro/components/ClientRouter.astro?astro&type=script&index=0&lang.ts")}`;
 }, "/home/runner/work/myblog-source/myblog-source/node_modules/astro/components/ClientRouter.astro", void 0);
+
+function images(...urls) {
+  return [...new Set(urls.filter((url) => !!url && /^\/(?!\/).*\.webp(?:[?#].*)?$/i.test(url)))];
+}
+function momentPreview(cover, thumbnail) {
+  return cover || (thumbnail?.includes("/thumbs/") ? thumbnail : void 0);
+}
+let builtManifest;
+function getRouteHeroImages() {
+  if (builtManifest) return builtManifest;
+  const { moments, details } = getMemorableMomentsData();
+  const projects = getListedProjects();
+  const { featuredMoments, featuredProjects } = getHomeFeatures(details, projects);
+  const champion = getChampionships()[0];
+  const manifest = {
+    "/": images(
+      ...featuredMoments.map((m) => momentPreview(m.cover, m.photos[0]?.thumbnail.src)),
+      ...featuredProjects.map((p) => p.cover)
+    ),
+    "/about/": images(getAboutPage().bannerSrc),
+    "/projects/": images(...projects.map((p) => p.cover)),
+    "/champions/": images(champion?.cover, champion?.mvp?.image),
+    "/memorable-moments/": images(...moments.slice(0, 4).map((m) => momentPreview(m.cover, m.photos[0])))
+  };
+  for (const moment of details) {
+    manifest[moment.url] = images(momentPreview(moment.cover, moment.photos[0]?.thumbnail.src));
+  }
+  builtManifest = manifest;
+  return manifest;
+}
 
 const $$Astro$5 = createAstro("https://wentao2297.github.io");
 const $$Icon = createComponent(($$result, $$props, $$slots) => {
@@ -158,14 +188,14 @@ const $$BaseLayout = createComponent(($$result, $$props, $$slots) => {
     alternateName: [new URL(SITE_CONFIG.url).hostname],
     url: `${SITE_CONFIG.url}/`
   } : null;
-  return renderTemplate(_b || (_b = __template(["<html", '> <head><meta charset="UTF-8"><meta http-equiv="X-UA-Compatible" content="IE=edge"><meta name="viewport" content="width=device-width, initial-scale=1.0,viewport-fit=cover">', "<title>", '</title><meta name="author"', '><meta name="copyright"', '><meta name="format-detection" content="telephone=no"><meta name="theme-color" content="#f4f1ea"><meta name="description"', '><meta property="og:type"', '><meta property="og:title"', '><meta property="og:url"', '><meta property="og:site_name"', '><meta property="og:description"', '><meta property="og:locale" content="zh_CN"><meta property="og:image"', '><meta property="article:author"', '><meta name="twitter:card" content="summary"><meta name="twitter:image"', ">", '<link rel="shortcut icon"', '><link rel="icon" type="image/png" sizes="32x32"', '><link rel="apple-touch-icon" sizes="180x180"', '><link rel="canonical"', `><script>
+  return renderTemplate(_b || (_b = __template(["<html", '> <head><meta charset="UTF-8"><meta http-equiv="X-UA-Compatible" content="IE=edge"><meta name="viewport" content="width=device-width, initial-scale=1.0,viewport-fit=cover">', "<title>", '</title><meta name="author"', '><meta name="copyright"', '><meta name="format-detection" content="telephone=no"><meta name="theme-color" content="#f4f1ea"><meta name="description"', '><meta property="og:type"', '><meta property="og:title"', '><meta property="og:url"', '><meta property="og:site_name"', '><meta property="og:description"', '><meta property="og:locale" content="zh_CN"><meta property="og:image"', '><meta property="article:author"', '><meta name="twitter:card" content="summary"><meta name="twitter:image"', ">", '<script id="route-hero-images" type="application/json">', '<\/script><link rel="shortcut icon"', '><link rel="icon" type="image/png" sizes="32x32"', '><link rel="apple-touch-icon" sizes="180x180"', '><link rel="canonical"', `><script>
       (() => {
         const root = document.documentElement;
         root.classList.add('js');
         root.dataset.siteMaterial = 'frosted';
         window.GLOBAL_CONFIG = window.GLOBAL_CONFIG || { localSearch: { path: '/search-index.json' } };
       })();
-    <\/script><script src="/js/glass-card-lifecycle.js" defer><\/script><script src="/js/lib/page-runtime.js" defer><\/script><link rel="stylesheet" href="https://fonts.loli.net/css2?family=Noto+Serif+SC:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'">`, '<script src="/js/nav-surface-motion.js" defer><\/script>', "", "</head> <body", "> ", ' <div id="body-wrap"', "> ", ' <div id="pjax-page-header"', ' data-header-style=""', "", "> ", ' </div> <main id="content-inner"', "", "", "", "> ", " ", " </main> ", " </div> ", " ", ' <script src="/js/nav-capsule.js" defer><\/script> <script src="/js/nav-profile.js" defer><\/script> <script src="/js/pages/home-search.js" defer><\/script> </body> </html>'])), addAttribute(SITE_CONFIG.language, "lang"), renderSlot($$result, $$slots["head"]), tabTitle, addAttribute(SITE_CONFIG.author, "content"), addAttribute(SITE_CONFIG.author, "content"), addAttribute(metaDescription, "content"), addAttribute(ogType, "content"), addAttribute(title || SITE_CONFIG.title, "content"), addAttribute(canonicalUrl, "content"), addAttribute(SITE_CONFIG.title, "content"), addAttribute(metaDescription, "content"), addAttribute(ogImageUrl, "content"), addAttribute(SITE_CONFIG.author, "content"), addAttribute(ogImageUrl, "content"), jsonLd && renderTemplate(_a || (_a = __template(['<script type="application/ld+json">', "<\/script>"])), unescapeHTML(safeJsonForHtml(jsonLd))), addAttribute(SITE_CONFIG.favicon, "href"), addAttribute(SITE_CONFIG.favicon32, "href"), addAttribute(SITE_CONFIG.appleTouchIcon, "href"), addAttribute(canonicalUrl, "href"), hasMath && renderTemplate`<link rel="stylesheet" href="/vendor/katex/katex.min.css">`, renderComponent($$result, "ClientRouter", $$ClientRouter, {}), renderHead(), addAttribute(bodyClass, "class"), renderComponent($$result, "MobileSidebar", $$MobileSidebar, { "postCount": postCount, "currentPath": currentPath }), addAttribute(bodyWrapClass, "class"), renderComponent($$result, "HeaderNav", $$HeaderNav, { "headerClass": headerClass, "globalPageType": globalPageType, "pageTitle": title || SITE_CONFIG.title, "currentPath": currentPath }), addAttribute(headerClass, "data-header-class"), addAttribute(globalPageType, "data-page-type"), addAttribute(title || SITE_CONFIG.title, "data-page-title"), globalPageType !== "post" && renderTemplate`<h1 class="title-seo">${title || SITE_CONFIG.title}</h1>`, addAttribute(["layout", { "hide-aside": !aside, "home-dashboard-content": isHomeDashboard }], "class:list"), addAttribute(bodyClass, "data-body-class"), addAttribute(bodyWrapClass, "data-body-wrap-class"), addAttribute(globalPageType, "data-page-type"), renderSlot($$result, $$slots["default"]), renderSlot($$result, $$slots["aside"]), isPaperPage && renderTemplate`<footer class="paper-footer"> <span>© ${copyrightYears} Wentao</span> </footer>`, renderComponent($$result, "Rightside", $$Rightside, { "showToc": showToc, "hasComments": hasComments }), renderScript($$result, "/home/runner/work/myblog-source/myblog-source/src/layouts/BaseLayout.astro?astro&type=script&index=0&lang.ts"));
+    <\/script><script src="/js/glass-card-lifecycle.js" defer><\/script><script src="/js/lib/page-runtime.js" defer><\/script><link rel="stylesheet" href="https://fonts.loli.net/css2?family=Noto+Serif+SC:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'">`, '<script src="/js/nav-surface-motion.js" defer><\/script>', "", "</head> <body", "> ", ' <div id="body-wrap"', "> ", ' <div id="pjax-page-header"', ' data-header-style=""', "", "> ", ' </div> <main id="content-inner"', "", "", "", "> ", " ", " </main> ", " </div> ", " ", ' <script src="/js/nav-capsule.js" defer><\/script> <script src="/js/nav-profile.js" defer><\/script> <script src="/js/pages/home-search.js" defer><\/script> </body> </html>'])), addAttribute(SITE_CONFIG.language, "lang"), renderSlot($$result, $$slots["head"]), tabTitle, addAttribute(SITE_CONFIG.author, "content"), addAttribute(SITE_CONFIG.author, "content"), addAttribute(metaDescription, "content"), addAttribute(ogType, "content"), addAttribute(title || SITE_CONFIG.title, "content"), addAttribute(canonicalUrl, "content"), addAttribute(SITE_CONFIG.title, "content"), addAttribute(metaDescription, "content"), addAttribute(ogImageUrl, "content"), addAttribute(SITE_CONFIG.author, "content"), addAttribute(ogImageUrl, "content"), jsonLd && renderTemplate(_a || (_a = __template(['<script type="application/ld+json">', "<\/script>"])), unescapeHTML(safeJsonForHtml(jsonLd))), unescapeHTML(safeJsonForHtml(getRouteHeroImages())), addAttribute(SITE_CONFIG.favicon, "href"), addAttribute(SITE_CONFIG.favicon32, "href"), addAttribute(SITE_CONFIG.appleTouchIcon, "href"), addAttribute(canonicalUrl, "href"), hasMath && renderTemplate`<link rel="stylesheet" href="/vendor/katex/katex.min.css">`, renderComponent($$result, "ClientRouter", $$ClientRouter, {}), renderHead(), addAttribute(bodyClass, "class"), renderComponent($$result, "MobileSidebar", $$MobileSidebar, { "postCount": postCount, "currentPath": currentPath }), addAttribute(bodyWrapClass, "class"), renderComponent($$result, "HeaderNav", $$HeaderNav, { "headerClass": headerClass, "globalPageType": globalPageType, "pageTitle": title || SITE_CONFIG.title, "currentPath": currentPath }), addAttribute(headerClass, "data-header-class"), addAttribute(globalPageType, "data-page-type"), addAttribute(title || SITE_CONFIG.title, "data-page-title"), globalPageType !== "post" && renderTemplate`<h1 class="title-seo">${title || SITE_CONFIG.title}</h1>`, addAttribute(["layout", { "hide-aside": !aside, "home-dashboard-content": isHomeDashboard }], "class:list"), addAttribute(bodyClass, "data-body-class"), addAttribute(bodyWrapClass, "data-body-wrap-class"), addAttribute(globalPageType, "data-page-type"), renderSlot($$result, $$slots["default"]), renderSlot($$result, $$slots["aside"]), isPaperPage && renderTemplate`<footer class="paper-footer"> <span>© ${copyrightYears} Wentao</span> </footer>`, renderComponent($$result, "Rightside", $$Rightside, { "showToc": showToc, "hasComments": hasComments }), renderScript($$result, "/home/runner/work/myblog-source/myblog-source/src/layouts/BaseLayout.astro?astro&type=script&index=0&lang.ts"));
 }, "/home/runner/work/myblog-source/myblog-source/src/layouts/BaseLayout.astro", void 0);
 
 export { $$BaseLayout as $, $$Icon as a };

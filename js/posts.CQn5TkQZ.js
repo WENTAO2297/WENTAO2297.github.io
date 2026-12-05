@@ -477,8 +477,28 @@ function extractNodeText(node) {
 const recordReadingTime = () => (tree, file) => {
   file.data.reading = estimateReadingTime(tree);
 };
+const frameArticlePhotos = () => (tree) => {
+  function visit(parent) {
+    parent.children.forEach((child, index) => {
+      if (child.type !== "element") return;
+      const { tagName, properties } = child;
+      if (tagName === "picture" || tagName === "svg" || String(properties.className).split(/[,\s]+/).includes("swiper-slide")) return;
+      if (tagName !== "img") {
+        visit(child);
+      } else if (/\.(?:webp|jpe?g|avif)(?:$|[?#])/i.test(String(properties.src)) && !(Number(properties.width) > 0 && Number(properties.width) <= 64)) {
+        parent.children[index] = {
+          type: "element",
+          tagName: "span",
+          properties: { className: ["article-photo-frame"] },
+          children: [child]
+        };
+      }
+    });
+  }
+  visit(tree);
+};
 const processorPromise = Promise.resolve(
-  unified().use(remarkParse).use(remarkGfm).use(remarkMath).use(remarkRehype, { allowDangerousHtml: true }).use(rehypeRaw).use(rehypeSlug).use(extractHeadingsAndAnnotate).use(rehypeKatex, { strict: false, throwOnError: false }).use(recordReadingTime).use(rehypeShiki, {
+  unified().use(remarkParse).use(remarkGfm).use(remarkMath).use(remarkRehype, { allowDangerousHtml: true }).use(rehypeRaw).use(rehypeSlug).use(extractHeadingsAndAnnotate).use(rehypeKatex, { strict: false, throwOnError: false }).use(recordReadingTime).use(frameArticlePhotos).use(rehypeShiki, {
     theme: "github-light",
     colorReplacements: {
       "#24292e": "#332f2a",

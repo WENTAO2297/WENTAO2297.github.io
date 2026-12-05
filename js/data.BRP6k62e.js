@@ -3,6 +3,7 @@ import path from 'node:path';
 import { createRequire } from 'node:module';
 import YAML from 'yaml';
 import sharp from 'sharp';
+import matter from 'gray-matter';
 
 const require$1 = createRequire(import.meta.url);
 const PROJECT_ROOT = path.resolve(process.cwd());
@@ -87,6 +88,27 @@ async function getMomentAlbumPhotos({ cover, photos }) {
 function getProjects() {
   const data = readYamlData("projects.yml", []);
   return Array.isArray(data) ? data : [];
+}
+function getListedProjects() {
+  return getProjects().filter((project) => !project.placeholder);
+}
+function getHomeFeatures(details = getMemorableMomentsData().details, projects = getListedProjects()) {
+  const scenicPriority = /* @__PURE__ */ new Map([
+    ["tokyo-trip-2025-10-16-21", 0],
+    ["gem-concert-2025-09-13", 1],
+    ["guangzhou-trip-2025-10-02", 2],
+    ["shanghai-major-241214-241215", 3],
+    ["qingdao-trip-2025-01-20", 4]
+  ]);
+  const rank = (item) => scenicPriority.get(item.slug) ?? scenicPriority.size;
+  const featuredMoments = details.filter((item) => item.cover || item.photos.length).sort((a, b) => rank(a) - rank(b)).slice(0, 5);
+  return { featuredMoments, featuredProjects: projects.slice(0, 2) };
+}
+function getAboutPage() {
+  const { content, data } = matter.read(path.join(SOURCE_ROOT, "about/index.md"));
+  const banner = content.match(/<img\b[^>]*\sclass\s*=\s*(["'])[^"']*\babout-profile-banner__image\b[^"']*\1[^>]*>/i)?.[0];
+  const bannerSrc = banner?.match(/\ssrc\s*=\s*(["'])([^"']+)\1/i)?.[2];
+  return { content, title: String(data.title || "关于我"), bannerSrc };
 }
 function getChangelog() {
   const data = readYamlData("changelog.yml", []);
@@ -194,4 +216,4 @@ function getMemorableMomentsData() {
   };
 }
 
-export { getChangelog as a, getMemorableMomentsData as b, getUpdates as c, getProjects as d, getMomentAlbumPhotos as e, getProjectSpaces as f, getChampionships as g, getJinshanMemories as h, safeJsonForHtml as i, shortEndDate as s };
+export { getChampionships as a, getChangelog as b, getHomeFeatures as c, getUpdates as d, getMomentAlbumPhotos as e, getMemorableMomentsData as f, getAboutPage as g, getListedProjects as h, getProjectSpaces as i, getJinshanMemories as j, safeJsonForHtml as k, shortEndDate as s };
