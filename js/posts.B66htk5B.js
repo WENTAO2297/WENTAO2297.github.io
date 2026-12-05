@@ -155,6 +155,7 @@ const SITE_CONFIG = {
   language: "zh-CN",
   url: "https://wentao2297.github.io",
   avatar: "/images/logo.webp",
+  faviconSvg: "/images/favicon.svg",
   favicon: "/images/favicon.ico",
   favicon32: "/images/favicon-32x32.png",
   appleTouchIcon: "/images/apple-touch-icon.png",

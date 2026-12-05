@@ -36,7 +36,7 @@
     color: var(--paper-body);
   }
   .gitalk-retry:hover, .gt-container .gt-btn:hover { border-color: var(--paper-red); background: var(--paper-red); color: var(--paper-surface); }
-  :is(a,button,textarea,.gt-user-inner,.gt-action):focus-visible { outline: var(--site-focus-ring); outline-offset: 3px; }
+  :is(a,button,.gt-user-inner,.gt-action):focus-visible { outline: var(--site-focus-ring); outline-offset: 3px; }
   :is(.gt-btn.is--disable,.gitalk-retry:disabled) { opacity: .5; cursor: default; }
 
   .gt-container { margin: 0; color: var(--paper-body); font: 15px/1.65 var(--paper-sans); }
@@ -82,7 +82,7 @@
     font: 15px/1.7 var(--paper-sans);
   }
   .gt-header-textarea:is(:hover,:focus) { background: var(--paper-surface); }
-  .gt-header-textarea:focus { border-color: var(--paper-red); }
+  .gt-header-textarea:focus, .gt-header-textarea:focus-visible { border-color: var(--paper-red); outline: none; }
   .gt-header-textarea::placeholder { color: var(--paper-muted); }
   .gt-header-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; margin: 10px 0 0; }
   .gt-header-controls .gt-header-controls-tip { margin: 0 auto 0 0; color: var(--paper-muted); font-size: 12px; }

@@ -140,7 +140,8 @@
         typed.textContent = ''
       }
 
-      if (document.hidden || !dashboard.classList.contains('home-dashboard--ready')
+      if (document.hidden || document.documentElement.hasAttribute('data-paper-opening')
+        || !dashboard.classList.contains('home-dashboard--ready')
         || dashboard.dataset.homeStage !== 'cover') return
 
       const delay = phase === 'initial'
@@ -155,6 +156,9 @@
       schedule(delay, runStep)
     }
 
+    if (document.documentElement.hasAttribute('data-paper-opening')) {
+      runtime.addListener(document, 'paper:opening-complete', startWhenReady, { once: true })
+    }
     runtime.addListener(document, 'visibilitychange', () => {
       if (document.hidden) clearTick()
       else startWhenReady()

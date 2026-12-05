@@ -43,8 +43,9 @@
     let touch = null
     let canRestoreScroll = true
 
+    const openingActive = () => document.documentElement.hasAttribute('data-paper-opening')
     const overlayOpen = () =>
-      document.documentElement.matches('.mobile-sidebar-open, .mobile-toc-open') ||
+      openingActive() || document.documentElement.matches('.mobile-sidebar-open, .mobile-toc-open') ||
       nav?.matches('.capsule-search-open, .capsule-profile-open') ||
       Boolean(nav?.querySelector('.menus_item.is-open, [data-dock-music-toggle][aria-expanded="true"], [data-capsule-palette][aria-expanded="true"]'))
 
@@ -66,6 +67,13 @@
       intentTimer = runtime.addTimer(window.setTimeout(resetIntent, INTENT_TIMEOUT_MS))
     }
 
+    const loadEditorialImages = () => {
+      for (const image of editorial.querySelectorAll('img[loading="lazy"]')) {
+        image.loading = 'eager'
+        image.decode?.().catch(() => {})
+      }
+    }
+
     const showStage = next => {
       stage = next
       dashboard.dataset.homeStage = next
@@ -73,6 +81,7 @@
       delete dashboard.dataset.homeTurn
       hero.inert = next !== 'cover'
       editorial.inert = next !== 'content'
+      if (next === 'content') loadEditorialImages()
     }
 
     const finishTurn = active => {
@@ -88,7 +97,8 @@
     }
 
     const turnTo = destination => {
-      if (turn || stage === destination || !dashboard.isConnected) return
+      if (turn || stage === destination || !dashboard.isConnected || openingActive()) return
+      if (destination === 'content') loadEditorialImages()
       resetIntent()
       canRestoreScroll = false
       const active = { destination, animations: [] }

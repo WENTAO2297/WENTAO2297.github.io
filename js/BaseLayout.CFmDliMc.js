@@ -2,12 +2,12 @@ import { b as createAstro, c as createComponent, d as addAttribute, e as renderS
 import 'piccolore';
 import 'clsx';
 /* empty css                         */
-import { r as resolveIcon, S as SITE_CONFIG, b as getPostCount, f as fullUrlFor, a as getSiteLastUpdated } from './posts.CQn5TkQZ.js';
+import { r as resolveIcon, S as SITE_CONFIG, b as getPostCount, f as fullUrlFor, a as getSiteLastUpdated } from './posts.B66htk5B.js';
 import { f as getMemorableMomentsData, h as getListedProjects, c as getHomeFeatures, a as getChampionships, g as getAboutPage, k as safeJsonForHtml } from './data.BRP6k62e.js';
 
-const $$Astro$6 = createAstro("https://wentao2297.github.io");
+const $$Astro$7 = createAstro("https://wentao2297.github.io");
 const $$ClientRouter = createComponent(($$result, $$props, $$slots) => {
-  const Astro2 = $$result.createAstro($$Astro$6, $$props, $$slots);
+  const Astro2 = $$result.createAstro($$Astro$7, $$props, $$slots);
   Astro2.self = $$ClientRouter;
   const { fallback = "animate" } = Astro2.props;
   return renderTemplate`<meta name="astro-view-transitions-enabled" content="true"><meta name="astro-view-transitions-fallback"${addAttribute(fallback, "content")}>${renderScript($$result, "/home/runner/work/myblog-source/myblog-source/node_modules/astro/components/ClientRouter.astro?astro&type=script&index=0&lang.ts")}`;
@@ -43,18 +43,18 @@ function getRouteHeroImages() {
   return manifest;
 }
 
-const $$Astro$5 = createAstro("https://wentao2297.github.io");
+const $$Astro$6 = createAstro("https://wentao2297.github.io");
 const $$Icon = createComponent(($$result, $$props, $$slots) => {
-  const Astro2 = $$result.createAstro($$Astro$5, $$props, $$slots);
+  const Astro2 = $$result.createAstro($$Astro$6, $$props, $$slots);
   Astro2.self = $$Icon;
   const { name, class: className = "", style } = Astro2.props;
   const { iconName, w, d, widthEm, extraClasses } = resolveIcon(name);
   return renderTemplate`${maybeRenderHead()}<i${addAttribute(["site-icon", `fa-${iconName}`, ...extraClasses, className], "class:list")}${addAttribute(style, "style")} aria-hidden="true"> <svg${addAttribute(`0 0 ${w} 512`, "viewBox")}${addAttribute(`${widthEm}em`, "width")} height="1em" fill="currentColor" focusable="false" aria-hidden="true"> <path${addAttribute(d, "d")}></path> </svg> </i>`;
 }, "/home/runner/work/myblog-source/myblog-source/src/components/Icon.astro", void 0);
 
-const $$Astro$4 = createAstro("https://wentao2297.github.io");
+const $$Astro$5 = createAstro("https://wentao2297.github.io");
 const $$MenuItems = createComponent(($$result, $$props, $$slots) => {
-  const Astro2 = $$result.createAstro($$Astro$4, $$props, $$slots);
+  const Astro2 = $$result.createAstro($$Astro$5, $$props, $$slots);
   Astro2.self = $$MenuItems;
   const { currentPath = "/" } = Astro2.props;
   function normalize(p) {
@@ -101,9 +101,9 @@ const $$DockMusicPlayer = createComponent(($$result, $$props, $$slots) => {
   return renderTemplate`${maybeRenderHead()}<div id="dock-music-player" class="capsule-music" data-playing="false"> <button class="capsule-tool capsule-music__trigger" type="button" data-dock-music-toggle aria-controls="dock-music-panel" aria-expanded="false" aria-label="音乐播放器" title="音乐播放器"> <span class="capsule-music__mini-disc" aria-hidden="true"> <span class="capsule-music__mini-label"> <img${addAttribute(SITE_CONFIG.avatar, "src")} alt="" width="16" height="16" loading="lazy" decoding="async"> </span> </span> </button> <div id="dock-music-panel" class="capsule-music__panel" role="region" aria-label="音乐播放控制面板" hidden> <button class="capsule-music__close" type="button" data-dock-music-close aria-label="收起播放器"> ${renderComponent($$result, "Icon", $$Icon, { "name": "fas fa-xmark" })} </button> <div class="capsule-music__deck"> <div class="capsule-music__turntable" data-dock-music-play role="button" tabindex="0" aria-pressed="false" aria-label="切换黑胶唱片旋转"> <div class="capsule-music__record"> <div class="capsule-music__record-label"> <img${addAttribute(SITE_CONFIG.avatar, "src")} alt="" width="34" height="34" loading="lazy" decoding="async"> </div> </div> <div class="capsule-music__tonearm" aria-hidden="true"></div> </div> <div class="capsule-music__meta"> <p class="capsule-music__title">Music shapes a better me.</p> <p class="capsule-music__subtitle" data-dock-music-status>待接入音源</p> <div class="capsule-music__eq" aria-hidden="true"> ${eqBars.map((height, idx) => renderTemplate`<span class="capsule-music__eq-bar"${addAttribute(`--eq-h:${height}%;--eq-d:${idx * 65}ms;`, "style")}></span>`)} </div> </div> </div> <div class="capsule-music__controls"> <button class="capsule-music__play-btn" type="button" data-dock-music-play aria-pressed="false" aria-label="试转黑胶唱片"> <span class="capsule-music__play-icon capsule-music__play-icon--play"> ${renderComponent($$result, "Icon", $$Icon, { "name": "fas fa-play" })} </span> <span class="capsule-music__play-icon capsule-music__play-icon--pause"> ${renderComponent($$result, "Icon", $$Icon, { "name": "fas fa-pause" })} </span> <span data-dock-music-btn-label>试转黑胶</span> </button> </div> </div> </div>`;
 }, "/home/runner/work/myblog-source/myblog-source/src/components/DockMusicPlayer.astro", void 0);
 
-const $$Astro$3 = createAstro("https://wentao2297.github.io");
+const $$Astro$4 = createAstro("https://wentao2297.github.io");
 const $$HeaderNav = createComponent(($$result, $$props, $$slots) => {
-  const Astro2 = $$result.createAstro($$Astro$3, $$props, $$slots);
+  const Astro2 = $$result.createAstro($$Astro$4, $$props, $$slots);
   Astro2.self = $$HeaderNav;
   const { headerClass, globalPageType, pageTitle, currentPath } = Astro2.props;
   const isPost = globalPageType === "post";
@@ -111,6 +111,35 @@ const $$HeaderNav = createComponent(($$result, $$props, $$slots) => {
 Wentao
 </span> </a> <a${addAttribute(["nav-page-title", { "is-hidden": !isPost }], "class:list")} href="#body-wrap" title="回到文章顶部" aria-label="当前阅读章节，点击回到文章顶部"> <span class="nav-page-title__dot" aria-hidden="true"></span> <span class="site-name nav-page-title__text" data-reading-heading>${pageTitle || SITE_CONFIG.title}</span> </a> </span> ${renderComponent($$result, "NavProfile", $$NavProfile, {})} <div id="menus"> <div class="capsule-menu-surface" aria-label="主导航"> ${renderComponent($$result, "MenuItems", $$MenuItems, { "currentPath": currentPath })} <button id="toggle-menu" type="button" aria-label="打开菜单" aria-controls="sidebar-menus" aria-expanded="false"> <span class="site-page"> ${renderComponent($$result, "Icon", $$Icon, { "name": "fas fa-bars fa-fw" })} </span> </button> </div> </div> <div class="capsule-tools" aria-label="站点工具"> <div id="capsule-search-panel" class="capsule-search-shell dashboard-search-shell" aria-label="站内搜索"> <form class="dashboard-search" role="search" aria-label="搜索博客文章" data-search-live="true"> <button class="dashboard-search__submit" type="submit" data-capsule-search aria-label="搜索" title="搜索" aria-expanded="false" aria-controls="capsule-search-input"> ${renderComponent($$result, "Icon", $$Icon, { "name": "fas fa-search" })} </button> <input id="capsule-search-input" class="dashboard-search__input" type="search" placeholder="搜索" autocomplete="off" aria-label="搜索标题、描述或内容" aria-controls="capsule-search-results" aria-expanded="false"> </form> </div> ${renderComponent($$result, "DockMusicPlayer", $$DockMusicPlayer, {})} <span class="capsule-tools__status" aria-live="polite" aria-atomic="true"></span> </div> <div id="capsule-search-results" class="dashboard-search-results" aria-hidden="true" hidden> <p class="dashboard-search-results__status" aria-live="polite"></p> <ul class="dashboard-search-results__list"></ul> </div> <span class="capsule-reading-progress" aria-hidden="true"> <span class="capsule-reading-progress__bar"></span> </span> </nav> </header>`;
 }, "/home/runner/work/myblog-source/myblog-source/src/components/HeaderNav.astro", "self");
+
+var __freeze$1 = Object.freeze;
+var __defProp$1 = Object.defineProperty;
+var __template$1 = (cooked, raw) => __freeze$1(__defProp$1(cooked, "raw", { value: __freeze$1(cooked.slice()) }));
+var _a$1;
+const $$Astro$3 = createAstro("https://wentao2297.github.io");
+const $$PaperOpening = createComponent(($$result, $$props, $$slots) => {
+  const Astro2 = $$result.createAstro($$Astro$3, $$props, $$slots);
+  Astro2.self = $$PaperOpening;
+  return renderTemplate(_a$1 || (_a$1 = __template$1(["", `<div id="paper-opening" aria-hidden="true"> <div class="opening-leaf"> <div class="opening-signature">Wentao</div> <div class="opening-rule"><span></span></div> <div class="opening-caption"> <span data-opening-percent>00%</span> </div> </div> </div> <script>
+  (() => {
+    const root = document.documentElement;
+    if (!root.hasAttribute('data-paper-opening')) return;
+    const gutter = window.innerWidth - root.getBoundingClientRect().width;
+    if (gutter <= 0) return;
+    root.style.setProperty('--opening-gutter', gutter + 'px');
+    const curtain = document.getElementById('paper-opening');
+    curtain.setAttribute('data-gutter', '');
+    const saved = history.state;
+    if (CSS.supports('selector(::-webkit-scrollbar)') && (saved?.scrollX || saved?.scrollY)) {
+      // Astro restores a history entry on the viewport. Until reveal the body owns that position.
+      document.addEventListener('DOMContentLoaded', () => {
+        if (curtain.isConnected) document.body.scrollTo({ left: saved.scrollX, top: saved.scrollY, behavior: 'instant' });
+      }, { once: true });
+    }
+    document.addEventListener('paper:opening-complete', () => root.style.removeProperty('--opening-gutter'), { once: true });
+  })();
+<\/script> `])), maybeRenderHead());
+}, "/home/runner/work/myblog-source/myblog-source/src/components/PaperOpening.astro", void 0);
 
 const $$Astro$2 = createAstro("https://wentao2297.github.io");
 const $$MobileSidebar = createComponent(($$result, $$props, $$slots) => {
@@ -188,14 +217,46 @@ const $$BaseLayout = createComponent(($$result, $$props, $$slots) => {
     alternateName: [new URL(SITE_CONFIG.url).hostname],
     url: `${SITE_CONFIG.url}/`
   } : null;
-  return renderTemplate(_b || (_b = __template(["<html", '> <head><meta charset="UTF-8"><meta http-equiv="X-UA-Compatible" content="IE=edge"><meta name="viewport" content="width=device-width, initial-scale=1.0,viewport-fit=cover">', "<title>", '</title><meta name="author"', '><meta name="copyright"', '><meta name="format-detection" content="telephone=no"><meta name="theme-color" content="#f4f1ea"><meta name="description"', '><meta property="og:type"', '><meta property="og:title"', '><meta property="og:url"', '><meta property="og:site_name"', '><meta property="og:description"', '><meta property="og:locale" content="zh_CN"><meta property="og:image"', '><meta property="article:author"', '><meta name="twitter:card" content="summary"><meta name="twitter:image"', ">", '<script id="route-hero-images" type="application/json">', '<\/script><link rel="shortcut icon"', '><link rel="icon" type="image/png" sizes="32x32"', '><link rel="apple-touch-icon" sizes="180x180"', '><link rel="canonical"', `><script>
+  return renderTemplate(_b || (_b = __template(["<html", '> <head><meta charset="UTF-8"><meta http-equiv="X-UA-Compatible" content="IE=edge"><meta name="viewport" content="width=device-width, initial-scale=1.0,viewport-fit=cover">', "<title>", '</title><meta name="author"', '><meta name="copyright"', '><meta name="format-detection" content="telephone=no"><meta name="theme-color" content="#f4f1ea"><meta name="description"', '><meta property="og:type"', '><meta property="og:title"', '><meta property="og:url"', '><meta property="og:site_name"', '><meta property="og:description"', '><meta property="og:locale" content="zh_CN"><meta property="og:image"', '><meta property="article:author"', '><meta name="twitter:card" content="summary"><meta name="twitter:image"', ">", '<script id="route-hero-images" type="application/json">', '<\/script><link rel="icon" type="image/svg+xml"', '><link rel="icon" type="image/png" sizes="32x32"', '><link rel="shortcut icon"', '><link rel="apple-touch-icon" sizes="180x180"', '><link rel="canonical"', `><script id="paper-opening-bootstrap">
       (() => {
         const root = document.documentElement;
         root.classList.add('js');
         root.dataset.siteMaterial = 'frosted';
         window.GLOBAL_CONFIG = window.GLOBAL_CONFIG || { localSearch: { path: '/search-index.json' } };
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+        // Start the clock before first paint, independently of the deferred app bundle.
+        const started = performance.now();
+        root.dataset.paperOpening = 'active';
+        const finish = () => {
+          if (!window.paperOpening) return;
+          clearTimeout(deadline);
+          clearTimeout(failsafe);
+          const curtain = document.getElementById('paper-opening');
+          // Read the fragment or history offset before removing the temporary scroll container.
+          const body = curtain?.hasAttribute('data-gutter') ? document.body : null;
+          const left = body?.scrollLeft || 0;
+          const top = body?.scrollTop || 0;
+          curtain?.remove();
+          delete root.dataset.paperOpening;
+          if (left || top) window.scrollTo({ left, top, behavior: 'instant' });
+          delete window.paperOpening;
+          document.dispatchEvent(new Event('paper:opening-complete'));
+        };
+        const reveal = () => {
+          if (root.dataset.paperOpening !== 'active') return;
+          const curtain = document.getElementById('paper-opening');
+          if (curtain) {
+            curtain.style.setProperty('--opening-fill', '1');
+            curtain.querySelector('[data-opening-percent]').textContent = '100%';
+          }
+          root.dataset.paperOpening = 'exiting';
+        };
+        const deadline = setTimeout(reveal, 4980);
+        const failsafe = setTimeout(finish, 5800);
+        window.paperOpening = { started, reveal, finish };
       })();
-    <\/script><script src="/js/glass-card-lifecycle.js" defer><\/script><script src="/js/lib/page-runtime.js" defer><\/script><link rel="stylesheet" href="https://fonts.loli.net/css2?family=Noto+Serif+SC:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'">`, '<script src="/js/nav-surface-motion.js" defer><\/script>', "", "</head> <body", "> ", ' <div id="body-wrap"', "> ", ' <div id="pjax-page-header"', ' data-header-style=""', "", "> ", ' </div> <main id="content-inner"', "", "", "", "> ", " ", " </main> ", " </div> ", " ", ' <script src="/js/nav-capsule.js" defer><\/script> <script src="/js/nav-profile.js" defer><\/script> <script src="/js/pages/home-search.js" defer><\/script> </body> </html>'])), addAttribute(SITE_CONFIG.language, "lang"), renderSlot($$result, $$slots["head"]), tabTitle, addAttribute(SITE_CONFIG.author, "content"), addAttribute(SITE_CONFIG.author, "content"), addAttribute(metaDescription, "content"), addAttribute(ogType, "content"), addAttribute(title || SITE_CONFIG.title, "content"), addAttribute(canonicalUrl, "content"), addAttribute(SITE_CONFIG.title, "content"), addAttribute(metaDescription, "content"), addAttribute(ogImageUrl, "content"), addAttribute(SITE_CONFIG.author, "content"), addAttribute(ogImageUrl, "content"), jsonLd && renderTemplate(_a || (_a = __template(['<script type="application/ld+json">', "<\/script>"])), unescapeHTML(safeJsonForHtml(jsonLd))), unescapeHTML(safeJsonForHtml(getRouteHeroImages())), addAttribute(SITE_CONFIG.favicon, "href"), addAttribute(SITE_CONFIG.favicon32, "href"), addAttribute(SITE_CONFIG.appleTouchIcon, "href"), addAttribute(canonicalUrl, "href"), hasMath && renderTemplate`<link rel="stylesheet" href="/vendor/katex/katex.min.css">`, renderComponent($$result, "ClientRouter", $$ClientRouter, {}), renderHead(), addAttribute(bodyClass, "class"), renderComponent($$result, "MobileSidebar", $$MobileSidebar, { "postCount": postCount, "currentPath": currentPath }), addAttribute(bodyWrapClass, "class"), renderComponent($$result, "HeaderNav", $$HeaderNav, { "headerClass": headerClass, "globalPageType": globalPageType, "pageTitle": title || SITE_CONFIG.title, "currentPath": currentPath }), addAttribute(headerClass, "data-header-class"), addAttribute(globalPageType, "data-page-type"), addAttribute(title || SITE_CONFIG.title, "data-page-title"), globalPageType !== "post" && renderTemplate`<h1 class="title-seo">${title || SITE_CONFIG.title}</h1>`, addAttribute(["layout", { "hide-aside": !aside, "home-dashboard-content": isHomeDashboard }], "class:list"), addAttribute(bodyClass, "data-body-class"), addAttribute(bodyWrapClass, "data-body-wrap-class"), addAttribute(globalPageType, "data-page-type"), renderSlot($$result, $$slots["default"]), renderSlot($$result, $$slots["aside"]), isPaperPage && renderTemplate`<footer class="paper-footer"> <span>© ${copyrightYears} Wentao</span> </footer>`, renderComponent($$result, "Rightside", $$Rightside, { "showToc": showToc, "hasComments": hasComments }), renderScript($$result, "/home/runner/work/myblog-source/myblog-source/src/layouts/BaseLayout.astro?astro&type=script&index=0&lang.ts"));
-}, "/home/runner/work/myblog-source/myblog-source/src/layouts/BaseLayout.astro", void 0);
+    <\/script><script src="/js/glass-card-lifecycle.js" defer><\/script><script src="/js/lib/page-runtime.js" defer><\/script><link id="paper-serif-sheet" rel="stylesheet" href="https://fonts.loli.net/css2?family=Noto+Serif+SC:wght@400;500;600;700&display=swap" media="print" onload="this.setAttribute('media', 'all')">`, '<script src="/js/nav-surface-motion.js" defer><\/script>', "", "</head> <body", "> ", ' <div id="paper-navigation-progress" aria-hidden="true" data-astro-transition-persist="paper-navigation-progress"></div> ', ' <div id="body-wrap"', "> ", ' <div id="pjax-page-header"', ' data-header-style=""', "", "> ", ' </div> <main id="content-inner"', "", "", "", "> ", " ", " </main> ", " </div> ", " ", ' <script src="/js/nav-capsule.js" defer><\/script> <script src="/js/nav-profile.js" defer><\/script> <script src="/js/pages/home-search.js" defer><\/script> </body> </html>'])), addAttribute(SITE_CONFIG.language, "lang"), renderSlot($$result, $$slots["head"]), tabTitle, addAttribute(SITE_CONFIG.author, "content"), addAttribute(SITE_CONFIG.author, "content"), addAttribute(metaDescription, "content"), addAttribute(ogType, "content"), addAttribute(title || SITE_CONFIG.title, "content"), addAttribute(canonicalUrl, "content"), addAttribute(SITE_CONFIG.title, "content"), addAttribute(metaDescription, "content"), addAttribute(ogImageUrl, "content"), addAttribute(SITE_CONFIG.author, "content"), addAttribute(ogImageUrl, "content"), jsonLd && renderTemplate(_a || (_a = __template(['<script type="application/ld+json">', "<\/script>"])), unescapeHTML(safeJsonForHtml(jsonLd))), unescapeHTML(safeJsonForHtml(getRouteHeroImages())), addAttribute(SITE_CONFIG.faviconSvg, "href"), addAttribute(SITE_CONFIG.favicon32, "href"), addAttribute(SITE_CONFIG.favicon, "href"), addAttribute(SITE_CONFIG.appleTouchIcon, "href"), addAttribute(canonicalUrl, "href"), hasMath && renderTemplate`<link rel="stylesheet" href="/vendor/katex/katex.min.css">`, renderComponent($$result, "ClientRouter", $$ClientRouter, {}), renderHead(), addAttribute(bodyClass, "class"), renderComponent($$result, "PaperOpening", $$PaperOpening, {}), renderComponent($$result, "MobileSidebar", $$MobileSidebar, { "postCount": postCount, "currentPath": currentPath }), addAttribute(bodyWrapClass, "class"), renderComponent($$result, "HeaderNav", $$HeaderNav, { "headerClass": headerClass, "globalPageType": globalPageType, "pageTitle": title || SITE_CONFIG.title, "currentPath": currentPath }), addAttribute(headerClass, "data-header-class"), addAttribute(globalPageType, "data-page-type"), addAttribute(title || SITE_CONFIG.title, "data-page-title"), globalPageType !== "post" && renderTemplate`<h1 class="title-seo">${title || SITE_CONFIG.title}</h1>`, addAttribute(["layout", { "hide-aside": !aside, "home-dashboard-content": isHomeDashboard }], "class:list"), addAttribute(bodyClass, "data-body-class"), addAttribute(bodyWrapClass, "data-body-wrap-class"), addAttribute(globalPageType, "data-page-type"), renderSlot($$result, $$slots["default"]), renderSlot($$result, $$slots["aside"]), isPaperPage && renderTemplate`<footer class="paper-footer"> <span>© ${copyrightYears} Wentao</span> </footer>`, renderComponent($$result, "Rightside", $$Rightside, { "showToc": showToc, "hasComments": hasComments }), renderScript($$result, "/home/runner/work/myblog-source/myblog-source/src/layouts/BaseLayout.astro?astro&type=script&index=0&lang.ts"));
+}, "/home/runner/work/myblog-source/myblog-source/src/layouts/BaseLayout.astro", "self");
 
 export { $$BaseLayout as $, $$Icon as a };

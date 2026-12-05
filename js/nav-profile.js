@@ -348,6 +348,4 @@
   })
   window.addEventListener('pagehide', () => close())
   window.SiteNavProfile = Object.freeze({ close })
-  // Warm the tiny snapshot before hovering without blocking the panel entrance.
-  loadUsage()
 })()
