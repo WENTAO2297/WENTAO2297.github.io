@@ -119,7 +119,7 @@
   .gt-copyright { border: 0; color: var(--paper-muted); font: 11px/1.6 var(--paper-mono); }
   .gt-version { color: inherit; }
 
-  @media (max-width: 600px) {
+  @media (max-width: 640px) {
     .gt-header, .gt-comment { grid-template-columns: 30px minmax(0, 1fr); gap: 9px; }
     .gt-container .gt-avatar { width: 30px; height: 30px; }
     .gt-avatar-github { padding: 6px; }

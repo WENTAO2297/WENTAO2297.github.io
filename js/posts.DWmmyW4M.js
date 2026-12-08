@@ -168,9 +168,8 @@ const SITE_CONFIG = {
   },
   footerSince: 2025,
   error404: {
-    subtitle: "页面未找到"},
-  fallbackImages: {
-    avatar: "/img/friend_404.gif"},
+    subtitle: "页面未找到"
+  },
   postCopyright: {
     license: "CC BY-NC-SA 4.0",
     licenseUrl: "https://creativecommons.org/licenses/by-nc-sa/4.0/"
