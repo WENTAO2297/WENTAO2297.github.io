@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://wentao2297.github.io/sitemap.xml

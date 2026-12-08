@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>WENTAO&apos;s Blog</title>
+    <link>https://wentao2297.github.io/</link>
+    <description>在这里记录我的日常</description>
+    <language>zh-CN</language>
+    <lastBuildDate>Mon, 08 Jun 2026 02:06:27 GMT</lastBuildDate>
+    <atom:link href="https://wentao2297.github.io/notes/rss.xml" rel="self" type="application/rss+xml" />
+    <item>
+      <title>人工智能芯片导论</title>
+      <link>https://wentao2297.github.io/2026/06/08/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD%E8%8A%AF%E7%89%87%E5%AF%BC%E8%AE%BA/</link>
+      <guid isPermaLink="true">https://wentao2297.github.io/2026/06/08/%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD%E8%8A%AF%E7%89%87%E5%AF%BC%E8%AE%BA/</guid>
+      <pubDate>Mon, 08 Jun 2026 02:06:27 GMT</pubDate>
+      <description>这个课是真的坑，考试两个ppt只考了其中一个，而且还是很多政治内容的那个ppt。 另外，都26年了，还考25年预计达到多少多少数据，老师你脑子呢😂，我真没招了。 01. AI 背景介绍 世界三大尖端技术 ： 空间技术 + 能源技术 + 人工智能 空间技术+能源技术+人工智能 空间技术 + 能源技术</description>
+      <category>课程笔记</category>
+    </item>
+    <item>
+      <title>神经网络与深度学习</title>
+      <link>https://wentao2297.github.io/2026/05/20/%E7%A5%9E%E7%BB%8F%E7%BD%91%E7%BB%9C/</link>
+      <guid isPermaLink="true">https://wentao2297.github.io/2026/05/20/%E7%A5%9E%E7%BB%8F%E7%BD%91%E7%BB%9C/</guid>
+      <pubDate>Wed, 20 May 2026 05:56:27 GMT</pubDate>
+      <description>写在前面：这门课很抽象，老师也很抽象。但是有很多上学期学的东西。 注意力机制 0. 传统序列网络的痛点与变迁背景 在处理序列数据（如文本、时间序列）时，传统的循环神经网络（RNN/LSTM/GRU）和卷积神经网络（CNN）存在着难以克服的底层架构缺陷： 传统 RNN / LSTM / GRU 的缺陷</description>
+      <category>课程笔记</category>
+    </item>
+    <item>
+      <title>写于2025最后一天</title>
+      <link>https://wentao2297.github.io/2025/12/31/2025-12-31_%E5%89%AF%E6%9C%AC/</link>
+      <guid isPermaLink="true">https://wentao2297.github.io/2025/12/31/2025-12-31_%E5%89%AF%E6%9C%AC/</guid>
+      <pubDate>Wed, 31 Dec 2025 08:25:52 GMT</pubDate>
+      <description>“普鲁斯特提出了足以对抗统一时间的无数个瞬间，并赋予了它意义，记忆足以对抗线性时间，也就是说我们在记忆中得到永恒。当岁月流逝，所有的东西都消失殆尽时，唯有空中飘荡的气味、耳畔传来的声音、手中实在的触感还恋恋不散，让往事历历在目，如同昨日重现。” 又是一年，希望明年可以更好，完成自己的目标。</description>
+      <category>随笔</category>
+    </item>
+    <item>
+      <title>智能无人系统</title>
+      <link>https://wentao2297.github.io/2025/12/24/AutoDriving/</link>
+      <guid isPermaLink="true">https://wentao2297.github.io/2025/12/24/AutoDriving/</guid>
+      <pubDate>Tue, 23 Dec 2025 20:29:40 GMT</pubDate>
+      <description>第一章和第七章 无人驾驶平台和系统 第一章 SAE自动驾驶分级标准 层级 名称 详细描述 Level 0 无自动化 无自动控制功能。 Level 1 单一功能级自动化 无法做到手和脚同时不操控。 Level 2 部分自动化 在某些预设环境下可以不操作汽车，即手脚同时离开控制。 Level 3 有条件</description>
+      <category>课程笔记</category>
+    </item>
+    <item>
+      <title>嵌入式系统原理</title>
+      <link>https://wentao2297.github.io/2025/12/21/STM32/</link>
+      <guid isPermaLink="true">https://wentao2297.github.io/2025/12/21/STM32/</guid>
+      <pubDate>Sun, 21 Dec 2025 07:00:27 GMT</pubDate>
+      <description>第一章 导论 嵌入式系统是一切非PC和大型计算机系统。 第二章 Cortex-M3 微处理器 1. 内核结构 核心架构：Cortex-M3 是基于 ARMv7-M 架构的 32 位处理器内核，采用高性能的 哈佛结构 ，寻址能力为4GB。 设计模式：ARM 公司设计内核，芯片制造商（如 ATMEL、N</description>
+      <category>课程笔记</category>
+    </item>
+    <item>
+      <title>人工智能原理与应用</title>
+      <link>https://wentao2297.github.io/2025/12/11/AI/</link>
+      <guid isPermaLink="true">https://wentao2297.github.io/2025/12/11/AI/</guid>
+      <pubDate>Thu, 11 Dec 2025 07:51:18 GMT</pubDate>
+      <description>第一章 绪论 智能：智能指人类在认识客观世界中，由思维过程和脑 力活动所表现出的综合能力。 智能包含的能力 AI的研究目标 三大学派 新的发展 智能模拟方法 推理 推理 ：是指按照某种策略从已知事实出发利用知识推出所需结论的过程。 推理方法 ：归纳、演绎、（不）确定性推理 搜索 搜索 ：依靠经验，利</description>
+      <category>课程笔记</category>
+    </item>
+    <item>
+      <title>模式识别与统计学习</title>
+      <link>https://wentao2297.github.io/2025/11/27/statistical-learning/</link>
+      <guid isPermaLink="true">https://wentao2297.github.io/2025/11/27/statistical-learning/</guid>
+      <pubDate>Thu, 27 Nov 2025 07:03:00 GMT</pubDate>
+      <description>考试心得： 考的很简单，完全没必要花很多精力复习 第一章 统计学习方法概述 ❝ 机器学习是一门人工智能的科学, 该领域的主要研究对象是人工智能, 特别是如何在经验学习中改善具体算法的性能。 ❞ —— 机器学习是对能通过经验自动改进的计算机算法的研究。 统计学习 概念 ：计算机基于数据构建概率统计 模</description>
+      <category>课程笔记</category>
+    </item>
+    <item>
+      <title>专业前沿讲座报告</title>
+      <link>https://wentao2297.github.io/2025/11/26/lecture-report/</link>
+      <guid isPermaLink="true">https://wentao2297.github.io/2025/11/26/lecture-report/</guid>
+      <pubDate>Wed, 26 Nov 2025 12:52:00 GMT</pubDate>
+      <description>课程信息 课程名称： 专业前沿讲座 学期： 2025—2026学年第 1 学期 作者： 宋文韬 (智机试验2305 / 23013361) 摘要 当前，人工智能与机器人技术正经历高速发展，多智能体协同、复杂系统优化等成为研究热点。文章结合《专业前沿讲座》课程内容及相关文献研读，梳理与分析了多智能体感</description>
+      <category>课程笔记</category>
+    </item>
+  </channel>
+</rss>
