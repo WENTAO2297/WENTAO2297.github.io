@@ -213,6 +213,8 @@ function getMemorableMomentsData() {
       ...photo,
       thumbnail: resolveMomentThumbnail(photo.src)
     }));
+    const rawBgm = typeof item.bgm === "string" || typeof item.bgm === "number" ? String(item.bgm).trim() : "";
+    const bgm = rawBgm || void 0;
     details.push({
       id,
       slug,
@@ -227,7 +229,8 @@ function getMemorableMomentsData() {
       detail_enabled: true,
       photos,
       reflection: [...splitParagraphs(item.context), ...splitParagraphs(item.reflection)],
-      quote: asText(item.quote).trim()
+      quote: asText(item.quote).trim(),
+      ...bgm ? { bgm } : {}
     });
   });
   return {

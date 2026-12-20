@@ -13,7 +13,8 @@ const navMenu = [
       { label: "动态", link: "/updates/", icon: "fas fa-comment-dots" },
       { label: "学途", link: "/study-journey/", icon: "fas fa-graduation-cap" },
       { label: "赛场", link: "/champions/", icon: "fas fa-trophy" },
-      { label: "片刻", link: "/memorable-moments/", icon: "fas fa-camera" }
+      { label: "片刻", link: "/memorable-moments/", icon: "fas fa-camera" },
+      { label: "唱片", link: "/music/", icon: "fas fa-compact-disc" }
     ]
   },
   {
@@ -161,6 +162,7 @@ const SITE_CONFIG = {
   codexUsageApiUrl: "https://wentao-blog-admin-production.wentao-gitalk.workers.dev/api/public/codex-usage",
   viewsApiBaseUrl: "https://wentao-blog-admin-production.wentao-gitalk.workers.dev/api/public/views",
   reactionsApiBaseUrl: "https://wentao-blog-admin-production.wentao-gitalk.workers.dev/api/public/reactions",
+  musicApiBaseUrl: "https://wentao-blog-admin-production.wentao-gitalk.workers.dev/api/public/music",
   gitalk: {
     // Public OAuth metadata. The real client secret stays in the Cloudflare Worker.
     clientId: "Ov23lifO1LE4R4z1TQTv",

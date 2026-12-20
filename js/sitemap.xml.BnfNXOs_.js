@@ -1,6 +1,6 @@
-import { g as getAllPosts } from './posts.Tiwk4goL.js';
-import { f as getMemorableMomentsData } from './data.B9SGeY3t.js';
-import { g as getSiteLastUpdated, S as SITE_CONFIG } from './site-config.B-ycLaHj.js';
+import { g as getAllPosts } from './posts.BG382Uee.js';
+import { f as getMemorableMomentsData } from './data.Djr87j22.js';
+import { g as getSiteLastUpdated, S as SITE_CONFIG } from './site-config.saawCHPK.js';
 
 const STATIC_ROUTES = [
   "/",
@@ -9,6 +9,7 @@ const STATIC_ROUTES = [
   "/changelog/",
   "/ecust/",
   "/memorable-moments/",
+  "/music/",
   "/notes/",
   "/projects/",
   "/study-journey/",
