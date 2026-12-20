@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
-import { r as readPostFileEntries, S as SITE_CONFIG } from './site-config.ni5px6my.js';
+import { r as readPostFileEntries, S as SITE_CONFIG } from './site-config.B-ycLaHj.js';
 import { unified } from 'unified';
 import remarkParse from 'remark-parse';
 import remarkGfm from 'remark-gfm';
@@ -37,6 +37,8 @@ const ICONS = {
   "solid:home": { w: 512, d: "M278 9C266 -3 247 -3 234 9L10 217C1 226 -3 240 2 252C7 264 19 272 32 272H48V448C48 483 77 512 112 512H400C435 512 464 483 464 448V272H480C493 272 505 264 510 252C515 240 511 226 502 217L278 9ZM240 320H272C299 320 320 342 320 368V464H192V368C192 342 214 320 240 320Z" },
   "solid:link": { w: 576, d: "M420 96C403 96 387 101 373 109C357 93 339 79 318 69C346 45 382 32 420 32C506 32 576 102 576 189C576 230 560 270 530 299L459 370C430 400 390 416 349 416C262 416 192 346 192 260C192 258 192 257 192 255C193 237 207 223 225 224C243 224 257 239 256 257C256 258 256 259 256 259C256 311 298 352 349 352C373 352 397 342 414 325L485 254C502 236 512 213 512 188C512 137 471 96 420 96ZM275 173C273 173 271 171 270 170C257 164 243 160 228 160C203 160 180 170 162 187L91 258C74 276 64 299 64 324C64 375 105 416 157 416C173 416 189 412 203 404C219 420 237 433 258 443C230 467 194 480 157 480C70 480 0 410 0 324C0 282 17 242 46 213L117 142C146 113 186 96 228 96C314 96 384 167 384 253C384 254 384 256 384 257C384 275 369 289 351 288C334 288 320 273 320 255C320 255 320 254 320 253C320 219 302 190 275 174ZM275 173Z" },
   "solid:list-ul": { w: 512, d: "M48 144C75 144 96 123 96 96C96 69 75 48 48 48C21 48 0 69 0 96C0 123 21 144 48 144ZM192 64C174 64 160 78 160 96C160 114 174 128 192 128H480C498 128 512 114 512 96C512 78 498 64 480 64H192ZM192 224C174 224 160 238 160 256C160 274 174 288 192 288H480C498 288 512 274 512 256C512 238 498 224 480 224H192ZM192 384C174 384 160 398 160 416C160 434 174 448 192 448H480C498 448 512 434 512 416C512 398 498 384 480 384H192ZM48 464C75 464 96 443 96 416C96 389 75 368 48 368C21 368 0 389 0 416C0 443 21 464 48 464ZM96 256C96 229 75 208 48 208C21 208 0 229 0 256C0 283 21 304 48 304C75 304 96 283 96 256Z" },
+  "solid:moon": { w: 384, d: "M223.5 32C100 32 0 132.3 0 256S100 480 223.5 480c60.6 0 115.5-24.2 155.8-63.4c5-4.9 6.3-12.5 3.1-18.7s-10.1-9.7-17-8.5c-9.8 1.7-19.8 2.6-30.1 2.6c-96.9 0-175.5-78.8-175.5-176c0-65.8 36-123.1 89.3-153.3c6.1-3.5 9.2-10.5 7.7-17.3s-7.3-11.9-14.3-12.5c-6.3-.5-12.6-.8-19-.8z" },
+  "solid:sun": { w: 512, d: "M361.5 1.2c5 2.1 8.6 6.6 9.6 11.9L391 121l107.9 19.8c5.3 1 9.8 4.6 11.9 9.6s1.5 10.7-1.6 15.2L446.9 256l62.3 90.3c3.1 4.5 3.7 10.2 1.6 15.2s-6.6 8.6-11.9 9.6L391 391 371.1 498.9c-1 5.3-4.6 9.8-9.6 11.9s-10.7 1.5-15.2-1.6L256 446.9l-90.3 62.3c-4.5 3.1-10.2 3.7-15.2 1.6s-8.6-6.6-9.6-11.9L121 391 13.1 371.1c-5.3-1-9.8-4.6-11.9-9.6s-1.5-10.7 1.6-15.2L65.1 256 2.8 165.7c-3.1-4.5-3.7-10.2-1.6-15.2s6.6-8.6 11.9-9.6L121 121 140.9 13.1c1-5.3 4.6-9.8 9.6-11.9s10.7-1.5 15.2 1.6L256 65.1 346.3 2.8c4.5-3.1 10.2-3.7 15.2-1.6zM160 256a96 96 0 1 1 192 0 96 96 0 1 1 -192 0zm224 0a128 128 0 1 0 -256 0 128 128 0 1 0 256 0z" },
   "solid:music": { w: 512, d: "M468 7C476 13 480 22 480 32V336C480 380 437 416 384 416C331 416 288 380 288 336C288 292 331 256 384 256C395 256 406 258 416 261V144L192 194V400C192 444 149 480 96 480C43 480 0 444 0 400C0 356 43 320 96 320C107 320 118 322 128 325V96C128 81 138 68 153 65L441 1C451 -1 461 1 468 7Z" },
   "solid:paste": { w: 512, d: "M64 0C29 0 0 29 0 64V384C0 419 29 448 64 448H176V224C176 162 226 112 288 112H352V64C352 29 323 0 288 0H64ZM248 112H104C91 112 80 101 80 88C80 75 91 64 104 64H248C261 64 272 75 272 88C272 101 261 112 248 112ZM288 160C253 160 224 189 224 224V448C224 483 253 512 288 512H448C483 512 512 483 512 448V283C512 266 505 249 493 237L435 179C423 167 407 160 390 160H288Z" },
   "solid:pause": { w: 384, d: "M48 32C22 32 0 54 0 80V432C0 459 22 480 48 480H112C139 480 160 459 160 432V80C160 54 139 32 112 32H48ZM272 32C246 32 224 54 224 80V432C224 459 246 480 272 480H336C363 480 384 459 384 432V80C384 54 363 32 336 32H272Z" },
@@ -282,15 +284,30 @@ const frameArticlePhotos = () => (tree) => {
 };
 const processorPromise = Promise.resolve(
   unified().use(remarkParse).use(remarkGfm).use(remarkMath).use(remarkRehype, { allowDangerousHtml: true }).use(rehypeRaw).use(rehypeSlug).use(extractHeadingsAndAnnotate).use(rehypeKatex, { strict: false, throwOnError: false }).use(recordReadingTime).use(frameArticlePhotos).use(rehypeShiki, {
-    theme: "github-light",
+    themes: {
+      light: "github-light",
+      dark: "github-dark"
+    },
+    defaultColor: "light",
     colorReplacements: {
-      "#24292e": "#332f2a",
-      "#d73a49": "#88402f",
-      "#e36209": "#79502d",
-      "#6f42c1": "#51476d",
-      "#005cc5": "#31546c",
-      "#032f62": "#3b5b48",
-      "#6a737d": "#686156"
+      "github-light": {
+        "#24292e": "#332f2a",
+        "#d73a49": "#88402f",
+        "#e36209": "#79502d",
+        "#6f42c1": "#51476d",
+        "#005cc5": "#31546c",
+        "#032f62": "#3b5b48",
+        "#6a737d": "#686156"
+      },
+      "github-dark": {
+        "#e1e4e8": "#ddd6ca",
+        "#f97583": "#df8370",
+        "#ffab70": "#d9a473",
+        "#b392f0": "#b9a6dc",
+        "#79b8ff": "#8db4d1",
+        "#9ecbff": "#92bc9f",
+        "#6a737d": "#8e867a"
+      }
     },
     fallbackLanguage: "text",
     addLanguageClass: true
@@ -396,8 +413,8 @@ async function buildAllPosts() {
       const sectionLabel = section && SITE_CONFIG.contentSections[section] || section;
       const plainText = stripHtmlToText(rendered.html);
       const isUpdated = entry.updatedInfo.dateStr !== entry.dateInfo.dateStr;
-      const description = String(entry.data.description || "").trim();
-      const excerpt = (description || plainText).replace(/\s+/g, " ").trim().slice(0, 150);
+      const description = String(entry.data.description || "").trim() || plainText.slice(0, 150);
+      const excerpt = description.replace(/\s+/g, " ").trim().slice(0, 150);
       const post = {
         slug: entry.slug,
         title: String(entry.data.title || entry.slug).trim(),

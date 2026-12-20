@@ -1,7 +1,7 @@
 import { c as createComponent, m as maybeRenderHead, d as addAttribute, e as renderScript, a as renderTemplate } from './astro/server.28a_LnTs.js';
 import 'piccolore';
 import 'clsx';
-import { S as SITE_CONFIG } from './site-config.ni5px6my.js';
+import { S as SITE_CONFIG } from './site-config.B-ycLaHj.js';
 
 const $$GitalkComments = createComponent(($$result, $$props, $$slots) => {
   const g = SITE_CONFIG.gitalk;

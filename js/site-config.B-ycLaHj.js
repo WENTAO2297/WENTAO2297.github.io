@@ -159,6 +159,8 @@ const SITE_CONFIG = {
     licenseUrl: "https://creativecommons.org/licenses/by-nc-sa/4.0/"
   },
   codexUsageApiUrl: "https://wentao-blog-admin-production.wentao-gitalk.workers.dev/api/public/codex-usage",
+  viewsApiBaseUrl: "https://wentao-blog-admin-production.wentao-gitalk.workers.dev/api/public/views",
+  reactionsApiBaseUrl: "https://wentao-blog-admin-production.wentao-gitalk.workers.dev/api/public/reactions",
   gitalk: {
     // Public OAuth metadata. The real client secret stays in the Cloudflare Worker.
     clientId: "Ov23lifO1LE4R4z1TQTv",
@@ -173,8 +175,8 @@ const SITE_CONFIG = {
     distractionFreeMode: false,
     createIssueManually: false,
     labels: "Gitalk,Blog Comment",
-    jsUrl: "https://cdn.jsdelivr.net/npm/gitalk@1.8.0/dist/gitalk.min.js",
-    cssUrl: "https://cdn.jsdelivr.net/npm/gitalk@1.8.0/dist/gitalk.min.css",
+    jsUrl: "/vendor/gitalk/gitalk.min.js",
+    cssUrl: "/vendor/gitalk/gitalk.min.css",
     themeCssUrl: "/css/gitalk-theme.css"
   },
   social: [
