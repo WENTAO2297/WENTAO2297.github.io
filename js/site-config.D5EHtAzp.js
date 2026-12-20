@@ -14,7 +14,7 @@ const navMenu = [
       { label: "学途", link: "/study-journey/", icon: "fas fa-graduation-cap" },
       { label: "赛场", link: "/champions/", icon: "fas fa-trophy" },
       { label: "片刻", link: "/memorable-moments/", icon: "fas fa-camera" },
-      { label: "唱片", link: "/music/", icon: "fas fa-compact-disc" }
+      { label: "音乐", link: "/music/", icon: "fas fa-music" }
     ]
   },
   {

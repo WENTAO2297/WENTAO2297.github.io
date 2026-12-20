@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
-import { r as readPostFileEntries, S as SITE_CONFIG } from './site-config.saawCHPK.js';
+import { r as readPostFileEntries, S as SITE_CONFIG } from './site-config.D5EHtAzp.js';
 import { unified } from 'unified';
 import remarkParse from 'remark-parse';
 import remarkGfm from 'remark-gfm';

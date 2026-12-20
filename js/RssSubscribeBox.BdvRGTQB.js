@@ -1,7 +1,7 @@
 import { b as createAstro, c as createComponent, m as maybeRenderHead, d as addAttribute, a as renderTemplate } from './astro/server.28a_LnTs.js';
 import 'piccolore';
 import 'clsx';
-import { S as SITE_CONFIG } from './site-config.saawCHPK.js';
+import { S as SITE_CONFIG } from './site-config.D5EHtAzp.js';
 
 const $$Astro = createAstro("https://wentao2297.github.io");
 const $$RssSubscribeBox = createComponent(($$result, $$props, $$slots) => {
