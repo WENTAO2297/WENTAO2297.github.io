@@ -305,13 +305,10 @@
         <main class="rss-shell">
           <nav class="rss-topbar" aria-label="站点导航">
             <div class="rss-topbar__links">
-              <a>
-                <xsl:attribute name="href">
-                  <xsl:value-of select="/rss/channel/link" />
-                </xsl:attribute>
-                <xsl:text>← 返回博客首页</xsl:text>
-              </a>
-              <a href="https://wentao2297.github.io/notes/">课程笔记目录</a>
+              <a href="https://wentao2297.github.io/">← 返回博客首页</a>
+              <a href="https://wentao2297.github.io/notes/">课程笔记 · 合订本</a>
+              <a href="https://wentao2297.github.io/writing/">写作目录</a>
+              <a href="https://wentao2297.github.io/writing/rss.xml">写作 RSS</a>
             </div>
             <span class="rss-badge">RSS 2.0</span>
           </nav>
@@ -325,9 +322,9 @@
             </p>
 
             <section class="rss-feed-card" aria-label="如何订阅">
-              <p class="rss-feed-card__title">这是一份 RSS 订阅源</p>
+              <p class="rss-feed-card__title">课程笔记合订本归档订阅源（已封存）</p>
               <p class="rss-feed-card__hint">
-                复制下方地址并添加到 NetNewsWire、Follow、Reeder、Inoreader 或任意 RSS 阅读器，即可第一时间收到新文章更新。
+                本订阅源仅保留华东理工大学本科课程笔记（不再新增）。如需订阅持续更新的技术文章与随笔，请前往写作 RSS（/writing/rss.xml）。
               </p>
               <div class="rss-feed-card__url-box">
                 <input

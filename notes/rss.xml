@@ -2,9 +2,9 @@
 <?xml-stylesheet type="text/xsl" href="/notes/rss-style.xml"?>
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
   <channel>
-    <title>WENTAO&apos;s Blog</title>
-    <link>https://wentao2297.github.io/</link>
-    <description>在这里记录我的日常</description>
+    <title>WENTAO&apos;s Blog · 课程笔记（合订本）</title>
+    <link>https://wentao2297.github.io/notes/</link>
+    <description>华东理工大学人工智能本科课程笔记合订本（已完结封存），新文章请订阅写作 RSS。</description>
     <language>zh-CN</language>
     <lastBuildDate>Mon, 08 Jun 2026 02:06:27 GMT</lastBuildDate>
     <atom:link href="https://wentao2297.github.io/notes/rss.xml" rel="self" type="application/rss+xml" />
@@ -23,14 +23,6 @@
       <pubDate>Wed, 20 May 2026 05:56:27 GMT</pubDate>
       <description>从 RNN/CNN 瓶颈出发，系统推导注意力机制、Transformer、反向传播与现代深度学习核心结构。</description>
       <category>课程笔记</category>
-    </item>
-    <item>
-      <title>写于2025最后一天</title>
-      <link>https://wentao2297.github.io/2025/12/31/2025-12-31_%E5%89%AF%E6%9C%AC/</link>
-      <guid isPermaLink="true">https://wentao2297.github.io/2025/12/31/2025-12-31_%E5%89%AF%E6%9C%AC/</guid>
-      <pubDate>Wed, 31 Dec 2025 08:25:52 GMT</pubDate>
-      <description>站在 2025 年末尾的一段短记，关于普鲁斯特、记忆对抗线性时间与新年的期许。</description>
-      <category>随笔</category>
     </item>
     <item>
       <title>智能无人系统</title>
