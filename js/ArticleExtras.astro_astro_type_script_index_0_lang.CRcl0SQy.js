@@ -1,2 +1,0 @@
-const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["js/bgm-context.BvdaxD_u.js","js/path-utils.Dx9Xyow2.js"])))=>i.map(i=>d[i]);
-import{_ as e}from"./preload-helper.BlTxHScW.js";function t(){document.querySelector("[data-page-bgm]")&&e(()=>import("./bgm-context.BvdaxD_u.js"),__vite__mapDeps([0,1])),document.querySelector(".post-content .swiper")&&e(()=>import("./autodriving-swiper.CP-wet4P.js"),[])}t();document.addEventListener("astro:page-load",t);
